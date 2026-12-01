@@ -60,7 +60,8 @@ as $function$
       where ul.usuario_id = auth.uid() and ul.ativo = true
         and (
           (ul.papel_na_loja = 'vendedor' and ul.agente_id = p_agente_id
-            and a.ativo = true and a.inativo = false)
+            and a.ativo = true and a.inativo = false
+            and (p_loja_id is null or ul.loja_id = p_loja_id))
           or (p_loja_id is not null and ul.loja_id = p_loja_id)
         )
     );
