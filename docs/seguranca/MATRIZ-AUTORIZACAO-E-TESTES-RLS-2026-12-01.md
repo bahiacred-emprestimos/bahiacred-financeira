@@ -25,7 +25,7 @@
 - Wrappers compatíveis em `novo` e `public` usam `SECURITY INVOKER`.
 - Identidade sempre derivada de `auth.uid()`; não há parâmetro para escolher outro usuário.
 - Privilégios antigos são revogados de `PUBLIC`, `anon` e `authenticated` antes dos grants mínimos; `anon` não recebe acesso ao schema `novo` nem execução das funções auxiliares.
-- `authenticated` recebe somente `SELECT`, `INSERT` e `UPDATE` nas tabelas explicitamente listadas; catálogos têm leitura geral e escrita restrita por RLS; `novo.docs_copia` permanece sem grants.
+- `authenticated` recebe somente `SELECT`, `INSERT` e `UPDATE` nas tabelas explicitamente listadas; catálogos `instituicoes`, `produtos` e `produto_instituicao` têm leitura para autenticados e escrita restrita a administrador; `novo.docs_copia` permanece sem grants.
 - RLS de propostas considera agente e loja; `WITH CHECK` valida a nova linha.
 - Trigger impede que vendedor altere `agente_id` ou `loja_id` da proposta.
 - Criação de proposta exige vínculo ativo de vendedor, agente ativo e loja explícita.
