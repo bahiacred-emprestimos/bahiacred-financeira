@@ -11,7 +11,7 @@ begin;
 -- 1) Helpers privilegiados em schema NAO EXPOSTO a Data API.
 -- Antes de aplicar, confirmar que "private" nao consta em Exposed schemas no Dashboard.
 create schema if not exists private;
-revoke all on schema private from public, anon;
+revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 
 create or replace function private.fn_admin()
@@ -146,14 +146,24 @@ grant execute on function novo.fn_agente_id() to authenticated;
 grant execute on function public.fn_funcao() to authenticated;
 
 -- 3) Schema/table grants: anon nao deve acessar o schema relacional.
-revoke all on schema novo from anon;
+-- Remover privilégios antigos e herdados antes de conceder o mínimo necessário.
+-- PUBLIC também é revogado: anon e authenticated herdam privilégios concedidos a PUBLIC.
+revoke all on schema novo from public, anon, authenticated;
 grant usage on schema novo to authenticated;
-revoke all privileges on all tables in schema novo from anon;
+revoke all privileges on all tables in schema novo from public, anon, authenticated;
 
--- Nao conceder DELETE a usuarios operacionais. Administracao sensivel via fluxo controlado.
-grant select, insert, update on novo.propostas, novo.pessoas, novo.telefones, novo.enderecos to authenticated;
-grant select on novo.agentes, novo.lojas, novo.usuario_lojas, novo.mapeamento_agentes_legado to authenticated;
-grant select, insert, update on novo.dados_bancarios, novo.historico, novo.usuarios to authenticated;
+-- Nenhuma role de aplicação recebe DELETE físico nesta etapa.
+-- Operações de gestão usam SELECT/INSERT/UPDATE e políticas RLS específicas.
+grant select, insert, update on
+  novo.propostas, novo.pessoas, novo.telefones, novo.enderecos,
+  novo.agentes, novo.lojas, novo.usuario_lojas, novo.mapeamento_agentes_legado,
+  novo.dados_bancarios, novo.historico, novo.usuarios,
+  novo.instituicoes, novo.produtos, novo.produto_instituicao
+to authenticated;
+
+-- Catálogos disponíveis para consulta por usuários autenticados; escrita continua
+-- limitada pela policy admin_all. docs_copia permanece sem grants de aplicação.
+
 
 -- 4) Remover policies antigas que, combinadas por OR, poderiam manter acesso excessivo.
 drop policy if exists "admin le agentes" on novo.agentes;
