@@ -6,7 +6,7 @@
 
 | Perfil | Leitura de propostas | Edição de propostas | Gestão |
 |---|---|---|---|
-| Administrador | Todas | Todas; pode também vender | Usuários, agentes, lojas e vínculos |
+| Administrador | Todas | Todas; pode também vender | Usuários, agentes, lojas e vínculos; sem exclusão física via API nesta etapa |
 | Vendedor | Próprias e todas da(s) loja(s) ativas vinculadas | Somente propostas cujo agente responsável seja o próprio; não pode trocar agente ou loja | Sem gestão administrativa |
 | Supervisor | Propostas das lojas atribuídas | Sem edição de propostas nesta versão | Sem gestão administrativa |
 | Financeiro | Sem acesso automático às tabelas comerciais nesta migration | Sem edição comercial | Permissões financeiras serão definidas em política própria |
@@ -17,14 +17,15 @@
 - Telefones e endereços: leitura/edição derivadas das propostas acessíveis; inserção exige proposta já vinculada.
 - Dados bancários e histórico: somente administrador nesta etapa.
 - Mapeamento legado e vínculos usuário-loja: somente administrador.
-- Exclusão de registros comerciais não é concedida a usuários operacionais.
+- Exclusão física (`DELETE`) não é concedida a nenhuma role de aplicação nesta etapa, inclusive administrador; usar inativação/arquivamento ou fluxo administrativo auditado.
 
 ## Proteções técnicas incluídas no SQL draft
 
 - Helpers `SECURITY DEFINER` isolados no schema `private`, com `search_path` vazio e referências qualificadas.
 - Wrappers compatíveis em `novo` e `public` usam `SECURITY INVOKER`.
 - Identidade sempre derivada de `auth.uid()`; não há parâmetro para escolher outro usuário.
-- `anon` perde privilégios no schema `novo` e não recebe execução das funções auxiliares.
+- Privilégios antigos são revogados de `PUBLIC`, `anon` e `authenticated` antes dos grants mínimos; `anon` não recebe acesso ao schema `novo` nem execução das funções auxiliares.
+- `authenticated` recebe somente `SELECT`, `INSERT` e `UPDATE` nas tabelas explicitamente listadas; catálogos têm leitura geral e escrita restrita por RLS; `novo.docs_copia` permanece sem grants.
 - RLS de propostas considera agente e loja; `WITH CHECK` valida a nova linha.
 - Trigger impede que vendedor altere `agente_id` ou `loja_id` da proposta.
 - Criação de proposta exige vínculo ativo de vendedor, agente ativo e loja explícita.
