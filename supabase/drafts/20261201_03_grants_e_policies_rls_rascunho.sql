@@ -83,7 +83,9 @@ as $function$
         and ul.papel_na_loja = 'vendedor'
         and ul.agente_id = p_agente_id
         and a.ativo = true and a.inativo = false
-        and (p_loja_id is null or ul.loja_id = p_loja_id)
+        -- Propostas legadas sem loja exigem intervenção administrativa até reconciliação.
+        and p_loja_id is not null
+        and ul.loja_id = p_loja_id
     );
 $function$;
 
