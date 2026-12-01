@@ -8,125 +8,108 @@
 
 begin;
 
--- 1) Funcoes auxiliares: identidade sempre derivada de auth.uid().
--- SECURITY DEFINER e necessario para consultar tabelas protegidas sem recursao de RLS.
-create or replace function novo.fn_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = pg_catalog
+-- 1) Helpers privilegiados em schema NAO EXPOSTO a Data API.
+-- Antes de aplicar, confirmar que "private" nao consta em Exposed schemas no Dashboard.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.fn_admin()
+returns boolean language sql stable security definer
+set search_path = ''
 as $function$
   select exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid()
-      and p.ativo = true
-      and p.funcao = 'admin'
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.ativo = true and p.funcao = 'admin'
   );
 $function$;
 
-create or replace function public.fn_funcao()
-returns text
-language sql
-stable
-security definer
-set search_path = pg_catalog
+create or replace function private.fn_funcao()
+returns text language sql stable security definer
+set search_path = ''
 as $function$
-  select p.funcao
-  from public.profiles p
-  where p.id = auth.uid()
-    and p.ativo = true
-  limit 1;
+  select p.funcao from public.profiles p
+  where p.id = auth.uid() and p.ativo = true limit 1;
 $function$;
 
--- Retorna o agente somente quando o usuario possui um unico agente ativo.
--- Ambiguidade resulta em NULL; nao tenta resolver por email ou nome.
-create or replace function novo.fn_agente_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = pg_catalog
+create or replace function private.fn_agente_id()
+returns uuid language sql stable security definer
+set search_path = ''
 as $function$
-  select case
-    when count(distinct ul.agente_id) = 1
-      then (array_agg(distinct ul.agente_id))[1]
-    else null
-  end
+  select case when count(distinct ul.agente_id) = 1
+    then (array_agg(distinct ul.agente_id))[1] else null end
   from novo.usuario_lojas ul
   join novo.agentes a on a.id = ul.agente_id
-  where ul.usuario_id = auth.uid()
-    and ul.ativo = true
+  where ul.usuario_id = auth.uid() and ul.ativo = true
     and ul.papel_na_loja = 'vendedor'
-    and a.ativo = true
-    and a.inativo = false;
+    and a.ativo = true and a.inativo = false;
 $function$;
 
-create or replace function novo.fn_pode_acessar_proposta(
-  p_agente_id uuid,
-  p_loja_id uuid
+create or replace function private.fn_pode_acessar_proposta(
+  p_agente_id uuid, p_loja_id uuid
 )
-returns boolean
-language sql
-stable
-security definer
-set search_path = pg_catalog
+returns boolean language sql stable security definer
+set search_path = ''
 as $function$
-  select novo.fn_admin()
+  select private.fn_admin()
     or exists (
       select 1
       from novo.usuario_lojas ul
       join novo.lojas l on l.id = ul.loja_id and l.ativa = true
       left join novo.agentes a on a.id = ul.agente_id
-      where ul.usuario_id = auth.uid()
-        and ul.ativo = true
+      where ul.usuario_id = auth.uid() and ul.ativo = true
         and (
-          (ul.papel_na_loja = 'vendedor'
-            and ul.agente_id = p_agente_id
-            and a.ativo = true
-            and a.inativo = false)
-          or
-          (p_loja_id is not null and ul.loja_id = p_loja_id)
+          (ul.papel_na_loja = 'vendedor' and ul.agente_id = p_agente_id
+            and a.ativo = true and a.inativo = false)
+          or (p_loja_id is not null and ul.loja_id = p_loja_id)
         )
     );
 $function$;
 
-create or replace function novo.fn_pode_editar_proposta(
-  p_agente_id uuid,
-  p_loja_id uuid
+create or replace function private.fn_pode_editar_proposta(
+  p_agente_id uuid, p_loja_id uuid
 )
-returns boolean
-language sql
-stable
-security definer
-set search_path = pg_catalog
+returns boolean language sql stable security definer
+set search_path = ''
 as $function$
-  select novo.fn_admin()
+  select private.fn_admin()
     or exists (
       select 1
       from novo.usuario_lojas ul
       join novo.lojas l on l.id = ul.loja_id and l.ativa = true
       join novo.agentes a on a.id = ul.agente_id
-      where ul.usuario_id = auth.uid()
-        and ul.ativo = true
+      where ul.usuario_id = auth.uid() and ul.ativo = true
         and ul.papel_na_loja = 'vendedor'
         and ul.agente_id = p_agente_id
-        and a.ativo = true
-        and a.inativo = false
+        and a.ativo = true and a.inativo = false
         and (p_loja_id is null or ul.loja_id = p_loja_id)
     );
 $function$;
 
--- Impede vendedor de transferir proposta para outro agente/loja por UPDATE.
+-- Wrappers invoker mantêm compatibilidade com policies antigas sem expor
+-- SECURITY DEFINER no schema "novo" ou "public".
+create or replace function novo.fn_admin()
+returns boolean language sql stable security invoker
+set search_path = ''
+as $function$ select private.fn_admin(); $function$;
+
+create or replace function novo.fn_agente_id()
+returns uuid language sql stable security invoker
+set search_path = ''
+as $function$ select private.fn_agente_id(); $function$;
+
+create or replace function public.fn_funcao()
+returns text language sql stable security invoker
+set search_path = ''
+as $function$ select private.fn_funcao(); $function$;
+
+-- Trigger function nao precisa de SECURITY DEFINER.
 create or replace function novo.fn_bloquear_transferencia_proposta()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog
+returns trigger language plpgsql security invoker
+set search_path = ''
 as $function$
 begin
-  if not novo.fn_admin()
+  if not private.fn_admin()
      and (new.agente_id is distinct from old.agente_id
        or new.loja_id is distinct from old.loja_id) then
     raise exception 'Somente administrador pode transferir proposta entre agentes ou lojas'
@@ -141,19 +124,25 @@ create trigger trg_bloquear_transferencia_proposta
 before update of agente_id, loja_id on novo.propostas
 for each row execute function novo.fn_bloquear_transferencia_proposta();
 
--- 2) EXECUTE: nunca expor helpers internos a anon/PUBLIC.
+-- Privilege boundary: private helpers are callable only by authenticated sessions
+-- and private schema must remain absent from the API exposed-schema list.
+revoke all on function private.fn_admin() from public, anon;
+revoke all on function private.fn_funcao() from public, anon;
+revoke all on function private.fn_agente_id() from public, anon;
+revoke all on function private.fn_pode_acessar_proposta(uuid, uuid) from public, anon;
+revoke all on function private.fn_pode_editar_proposta(uuid, uuid) from public, anon;
+grant execute on function private.fn_admin() to authenticated;
+grant execute on function private.fn_funcao() to authenticated;
+grant execute on function private.fn_agente_id() to authenticated;
+grant execute on function private.fn_pode_acessar_proposta(uuid, uuid) to authenticated;
+grant execute on function private.fn_pode_editar_proposta(uuid, uuid) to authenticated;
+
 revoke all on function novo.fn_admin() from public, anon;
 revoke all on function novo.fn_agente_id() from public, anon;
 revoke all on function public.fn_funcao() from public, anon;
-revoke all on function novo.fn_pode_acessar_proposta(uuid, uuid) from public, anon;
-revoke all on function novo.fn_pode_editar_proposta(uuid, uuid) from public, anon;
-revoke all on function novo.fn_bloquear_transferencia_proposta() from public, anon;
-
 grant execute on function novo.fn_admin() to authenticated;
 grant execute on function novo.fn_agente_id() to authenticated;
 grant execute on function public.fn_funcao() to authenticated;
-grant execute on function novo.fn_pode_acessar_proposta(uuid, uuid) to authenticated;
-grant execute on function novo.fn_pode_editar_proposta(uuid, uuid) to authenticated;
 
 -- 3) Schema/table grants: anon nao deve acessar o schema relacional.
 revoke all on schema novo from anon;
@@ -238,7 +227,7 @@ using (novo.fn_admin()) with check (novo.fn_admin());
 -- 6) Propostas: leitura por agente OU loja; escrita apenas vendedor responsável.
 create policy propostas_select_scoped on novo.propostas
 for select to authenticated
-using (novo.fn_pode_acessar_proposta(agente_id, loja_id));
+using (private.fn_pode_acessar_proposta(agente_id, loja_id));
 
 create policy propostas_insert_scoped on novo.propostas
 for insert to authenticated
@@ -260,8 +249,8 @@ with check (
 
 create policy propostas_update_scoped on novo.propostas
 for update to authenticated
-using (novo.fn_pode_editar_proposta(agente_id, loja_id))
-with check (novo.fn_pode_editar_proposta(agente_id, loja_id));
+using (private.fn_pode_editar_proposta(agente_id, loja_id))
+with check (private.fn_pode_editar_proposta(agente_id, loja_id));
 
 -- 7) Pessoas, telefones e enderecos: herdam acesso de propostas relacionadas.
 create policy pessoas_select_scoped on novo.pessoas
@@ -271,7 +260,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = pessoas.id
-      and novo.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -296,7 +285,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = pessoas.id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 )
 with check (
@@ -304,7 +293,7 @@ with check (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = pessoas.id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -315,7 +304,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = telefones.pessoa_id
-      and novo.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -326,7 +315,7 @@ with check (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = telefones.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -337,7 +326,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = telefones.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 )
 with check (
@@ -345,7 +334,7 @@ with check (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = telefones.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -356,7 +345,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = enderecos.pessoa_id
-      and novo.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_acessar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -367,7 +356,7 @@ with check (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = enderecos.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 );
 
@@ -378,7 +367,7 @@ using (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = enderecos.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 )
 with check (
@@ -386,7 +375,7 @@ with check (
   or exists (
     select 1 from novo.propostas p
     where p.pessoa_id = enderecos.pessoa_id
-      and novo.fn_pode_editar_proposta(p.agente_id, p.loja_id)
+      and private.fn_pode_editar_proposta(p.agente_id, p.loja_id)
   )
 );
 
