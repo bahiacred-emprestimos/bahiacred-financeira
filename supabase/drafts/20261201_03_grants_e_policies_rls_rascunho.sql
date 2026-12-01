@@ -199,6 +199,16 @@ drop policy if exists "admin tudo historico" on novo.historico;
 drop policy if exists "admin le usuarios" on novo.usuarios;
 drop policy if exists "admin tudo usuarios" on novo.usuarios;
 
+drop policy if exists "admin le instituicoes" on novo.instituicoes;
+drop policy if exists "admin tudo instituicoes" on novo.instituicoes;
+drop policy if exists "logado le instituicoes" on novo.instituicoes;
+drop policy if exists "admin le produtos" on novo.produtos;
+drop policy if exists "admin tudo produtos" on novo.produtos;
+drop policy if exists "logado le produtos" on novo.produtos;
+drop policy if exists "admin le produto_instituicao" on novo.produto_instituicao;
+drop policy if exists "admin tudo produto_instituicao" on novo.produto_instituicao;
+drop policy if exists "logado le produto_instituicao" on novo.produto_instituicao;
+
 -- 5) Policies: agentes, lojas, vinculos e mapeamento.
 create policy agentes_admin_all on novo.agentes
 for all to authenticated
@@ -402,6 +412,25 @@ for all to authenticated
 using (novo.fn_admin()) with check (novo.fn_admin());
 
 create policy usuarios_admin_all on novo.usuarios
+for all to authenticated
+using (novo.fn_admin()) with check (novo.fn_admin());
+
+-- 9) Catálogos: leitura para autenticados; escrita exclusiva do administrador.
+create policy instituicoes_authenticated_select on novo.instituicoes
+for select to authenticated using (true);
+create policy instituicoes_admin_write on novo.instituicoes
+for all to authenticated
+using (novo.fn_admin()) with check (novo.fn_admin());
+
+create policy produtos_authenticated_select on novo.produtos
+for select to authenticated using (true);
+create policy produtos_admin_write on novo.produtos
+for all to authenticated
+using (novo.fn_admin()) with check (novo.fn_admin());
+
+create policy produto_instituicao_authenticated_select on novo.produto_instituicao
+for select to authenticated using (true);
+create policy produto_instituicao_admin_write on novo.produto_instituicao
 for all to authenticated
 using (novo.fn_admin()) with check (novo.fn_admin());
 
