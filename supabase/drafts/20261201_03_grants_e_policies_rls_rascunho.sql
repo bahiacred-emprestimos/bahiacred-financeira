@@ -234,15 +234,17 @@ for insert to authenticated
 with check (
   novo.fn_admin()
   or (
-    agente_id = novo.fn_agente_id()
+    propostas.loja_id is not null
     and exists (
       select 1 from novo.usuario_lojas ul
       join novo.lojas l on l.id = ul.loja_id and l.ativa = true
+      join novo.agentes a on a.id = ul.agente_id
       where ul.usuario_id = auth.uid()
         and ul.agente_id = propostas.agente_id
         and ul.ativo = true
         and ul.papel_na_loja = 'vendedor'
-        and (propostas.loja_id is null or ul.loja_id = propostas.loja_id)
+        and a.ativo = true and a.inativo = false
+        and ul.loja_id = propostas.loja_id
     )
   )
 );
