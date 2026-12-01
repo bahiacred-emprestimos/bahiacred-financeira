@@ -7,7 +7,7 @@
 | Perfil | Leitura de propostas | Edição de propostas | Gestão |
 |---|---|---|---|
 | Administrador | Todas | Todas; pode também vender | Usuários, agentes, lojas e vínculos; sem exclusão física via API nesta etapa |
-| Vendedor | Próprias e todas da(s) loja(s) ativas vinculadas | Somente propostas cujo agente responsável seja o próprio; não pode trocar agente ou loja | Sem gestão administrativa |
+| Vendedor | Próprias e todas da(s) loja(s) ativas vinculadas | Somente propostas do próprio agente com loja vinculada; propostas legadas sem loja ficam somente para leitura até reconciliação administrativa; não pode trocar agente ou loja | Sem gestão administrativa |
 | Supervisor | Propostas das lojas atribuídas | Sem edição de propostas nesta versão | Sem gestão administrativa |
 | Financeiro | Sem acesso automático às tabelas comerciais nesta migration | Sem edição comercial | Permissões financeiras serão definidas em política própria |
 
@@ -69,5 +69,6 @@
 - `supabase/drafts/20261201_01_modelo_lojas_rascunho.sql`
 - `supabase/drafts/20261201_02_mapeamento_agentes_legado_rascunho.sql`
 - `supabase/drafts/20261201_03_grants_e_policies_rls_rascunho.sql`
+- `supabase/tests/20261201_rls_preflight.sql` — verificações estruturais e de grants, somente leitura, para ambiente local descartável
 
 Nenhuma migration foi aplicada ao projeto Supabase. Nenhum dado foi alterado.
