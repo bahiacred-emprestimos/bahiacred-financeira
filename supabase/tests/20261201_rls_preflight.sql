@@ -46,6 +46,30 @@ begin
     raise exception 'novo.docs_copia possui grants indevidos';
   end if;
 
+  if not has_schema_privilege('authenticated','novo','USAGE') then
+    raise exception 'authenticated nao possui USAGE no schema novo';
+  end if;
+  if not has_schema_privilege('authenticated','private','USAGE') then
+    raise exception 'authenticated nao possui USAGE no schema private';
+  end if;
+  if has_schema_privilege('anon','private','USAGE') then
+    raise exception 'anon possui USAGE no schema private';
+  end if;
+
+  if not has_table_privilege('authenticated','novo.instituicoes','SELECT')
+     or not has_table_privilege('authenticated','novo.produtos','SELECT')
+     or not has_table_privilege('authenticated','novo.produto_instituicao','SELECT') then
+    raise exception 'authenticated nao possui leitura dos catalogos';
+  end if;
+
+  -- Nenhuma tabela operacional recebe DELETE fisico pela role authenticated.
+  if has_table_privilege('authenticated','novo.propostas','DELETE')
+     or has_table_privilege('authenticated','novo.pessoas','DELETE')
+     or has_table_privilege('authenticated','novo.telefones','DELETE')
+     or has_table_privilege('authenticated','novo.enderecos','DELETE') then
+    raise exception 'authenticated possui DELETE fisico em tabela operacional';
+  end if;
+
   -- Helpers privilegiados: somente authenticated pode executar.
   if has_function_privilege('anon','private.fn_admin()','EXECUTE')
      or has_function_privilege('anon','private.fn_funcao()','EXECUTE')
