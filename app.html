@@ -152,9 +152,18 @@ window.BC_CREFAZ.init=async function(){
   const admin=rl()==='admin';
   const base=String(cfg.url||'').trim().replace(/\/$/,'');
   if(admin){
-   const u=document.getElementById('cr_url'),save=document.getElementById('cr_save'),user=document.getElementById('cr_user'),pass=document.getElementById('cr_pass'),login=document.getElementById('cr_login');
+   const u=document.getElementById('cr_url'),save=document.getElementById('cr_save'),user=document.getElementById('cr_user'),pass=document.getElementById('cr_pass'),credSave=document.getElementById('cr_cred_save'),login=document.getElementById('cr_login');
    if(u)u.value=base;
    if(save)save.onclick=async()=>{const v=u.value.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(v)){msg.textContent='Informe o endereço HTTPS do serviço central.';return}await ref.set({url:v,updatedAt:new Date().toISOString()});msg.textContent='Endereço salvo. O módulo será conectado.';window.BC_CREFAZ.init()};
+   if(credSave)credSave.onclick=async()=>{
+    if(!base){msg.textContent='Configure primeiro o endereço do serviço central.';return}
+    if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz para salvar.';return}
+    credSave.disabled=true;msg.textContent='Salvando o acesso com proteção do Windows…';
+    try{const r=await fetch(base+'/api/credentials',{method:'POST',headers:{Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:JSON.stringify({username:user.value.trim(),password:pass.value})});
+     const d=await r.json();if(!r.ok)throw new Error(d.error||'Não foi possível salvar o acesso.');
+     pass.value='';msg.textContent=d.message||'Acesso salvo com proteção do Windows.';
+    }catch(e){msg.textContent=e.message}finally{credSave.disabled=false}
+   };
    if(login)login.onclick=async()=>{
     if(!base){msg.textContent='Configure primeiro o endereço do serviço central.';return}
     if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz.';return}
@@ -176,11 +185,11 @@ function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosLi
  if(tab==='crefaz'){
   const admin=rl()==='admin';
   A.innerHTML=`<div class="row"><h2 style="margin:0">Crefaz integrado</h2><span class="tag soon">Sessão central compartilhada</span></div>
-  ${admin?`<div class="c"><b>Gestão do acesso Crefaz</b><p class="sub">Configure o endereço HTTPS do computador que mantém a sessão central. O usuário e a senha são enviados apenas para iniciar a sessão e não ficam gravados na BahiaCred.</p>
+  ${admin?`<div class="c"><b>Gestão do acesso Crefaz</b><p class="sub">Configure o endereço HTTPS do computador que mantém a sessão central. O botão “Salvar acesso” guarda as credenciais criptografadas pelo Windows no computador que executa a sessão central; elas não são gravadas no banco da BahiaCred.</p>
   <label>Endereço do serviço central</label><input id="cr_url" type="url" placeholder="https://seu-tunel.trycloudflare.com">
   <div class="bt"><button id="cr_save">Salvar endereço</button></div>
   <div class="r2"><div><label>Usuário Crefaz</label><input id="cr_user" autocomplete="off"></div><div><label>Senha Crefaz</label><input id="cr_pass" type="password" autocomplete="new-password"></div></div>
-  <div class="bt"><button id="cr_login">Entrar na sessão central</button></div></div>`:''}
+  <div class="bt"><button id="cr_cred_save" class="s">Salvar acesso no sistema</button><button id="cr_login">Entrar na sessão central</button></div></div>`:''}
   <div class="c"><div id="cr_msg" class="sub">Preparando módulo…</div><iframe id="cr_host" title="Sessão Crefaz compartilhada" style="width:100%;height:78vh;min-height:620px;border:1px solid var(--bd);border-radius:10px;background:#fff" allow="clipboard-read; clipboard-write"></iframe></div>
   <p class="sub">Todos os colaboradores autorizados visualizam a mesma sessão. As ações são enfileiradas; evitem operar simultaneamente. CAPTCHA e autenticações adicionais continuam sendo resolvidos normalmente, sem bypass.</p>`;
   setTimeout(()=>window.BC_CREFAZ.init(),0);
