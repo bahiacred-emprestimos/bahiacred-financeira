@@ -1,0 +1,31 @@
+BAHIACRED — MÓDULO CREFAZ COM CUSTO ZERO
+
+O que é:
+- Seu próprio computador executa um único navegador Crefaz.
+- O Cloudflare Quick Tunnel cria um endereço HTTPS temporário gratuito.
+- Os colaboradores entram pela BahiaCred e visualizam a mesma sessão.
+- O servidor valida o token de cada colaborador no Supabase e confirma perfil ativo.
+- Ações no navegador são serializadas e auditadas sem registrar o texto digitado.
+
+IMPORTANTE:
+- O computador precisa ficar ligado, conectado e com o serviço/túnel abertos.
+- O endereço trycloudflare.com muda quando o túnel é reiniciado.
+- Esta solução não aumenta o limite da Crefaz nem contorna bloqueios. É uma única sessão compartilhada. Confirme que a Crefaz permite esse uso antes de operar.
+- O protótipo transmite imagem e ações; não transmite áudio, download ou upload de arquivos.
+- Não digite senha de Crefaz em chats. O login é feito manualmente na tela compartilhada.
+- Nunca compartilhe o endereço temporário do túnel fora dos colaboradores autorizados.
+- A sessão pode expirar e exigir novo login manual.
+- Não publique a branch antes dos testes.
+
+COMO INICIAR:
+1. No GitHub, baixe esta branch como ZIP e extraia o projeto completo no computador que ficará ligado.
+2. Abra a pasta do projeto, entre em crefaz-bridge.
+3. Clique com o botão direito em start.ps1 e escolha "Executar com PowerShell". Se o Windows bloquear, abra PowerShell nessa pasta e execute: powershell -ExecutionPolicy Bypass -File .\start.ps1
+4. Na primeira execução, o script instala dependências e Chromium; isso pode demorar e consumir alguns centenas de MB.
+5. Copie o endereço https://....trycloudflare.com exibido no terminal.
+6. Entre na BahiaCred como administrador, abra a aba Crefaz, cole o endereço e salve.
+7. Entre pela conta BahiaCred na aba Crefaz. Faça login Crefaz manualmente na tela exibida.
+8. Teste primeiro com um colaborador. Depois com dois. Não comece com cinco antes de validar.
+
+PARA ENCERRAR:
+- Ctrl+C na janela do túnel e feche a janela do servidor Node.
