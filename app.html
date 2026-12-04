@@ -146,14 +146,15 @@ function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosLi
  $('#nav').innerHTML=tabs().filter(([k])=>k!=='cli').map(([k,t])=>`<button class="${tab===k||(k==='emp'&&tab==='cli')?'on':''}" data-a="tab" data-k="${k}">${t}</button>`).join('');
  const A=$('#app');
  if(tab==='crefaz'){
-  A.innerHTML=`<div class="row"><h2 style="margin:0">Módulo Crefaz</h2><span class="tag soon">Em implantação</span></div>
-  <div class="c" style="margin-top:10px"><b>Acesso centralizado da BahiaCred</b><p class="sub">O módulo está reservado nesta plataforma. A conexão ainda não foi ativada: falta instalar o serviço de navegador central em um servidor online e validar o acesso com o portal Crefaz.</p></div>
-  <div class="c"><b>Como será o acesso</b><ol><li>O administrador configura a sessão central no servidor.</li><li>Os colaboradores entram pela própria conta BahiaCred.</li><li>As operações são controladas por fila para evitar conflito na sessão única.</li><li>O sistema registra qual colaborador iniciou cada operação.</li></ol></div>
-  <div class="c"><b>Segurança</b><p class="sub">Não informe usuário ou senha da Crefaz nesta tela. As credenciais deverão ficar protegidas no servidor, nunca no navegador dos colaboradores.</p></div>
-  <div class="c"><b>Próxima etapa técnica</b><p class="sub">Instalar o serviço persistente de navegador e a camada de transmissão da tela. O Supabase Edge Functions não hospeda esse navegador persistente. A plataforma atual continua funcionando normalmente.</p></div>`;
+  A.innerHTML=`<div class="row"><h2 style="margin:0">Módulo Crefaz</h2><span class="tag soon">Teste gratuito</span></div>
+  <div class="c" style="margin-top:10px"><b>Sessão central compartilhada</b><p class="sub">Um único navegador Crefaz será executado no computador que ficar ligado. Os colaboradores acessam esta mesma tela usando suas contas individuais BahiaCred.</p>
+  ${adm?`<label for="cfurl">Endereço HTTPS do túnel gratuito (Cloudflare)</label><input id="cfurl" placeholder="https://exemplo.trycloudflare.com" style="width:100%;padding:10px;border:1px solid #ccd2e8;border-radius:8px"><div class="bt"><button data-a="crefazsave">Salvar endereço</button></div>`:''}
+  <p id="cfstatus" class="sub">Carregando configuração…</p><div class="bt"><button data-a="crefazopen">Abrir Crefaz nesta tela</button></div></div>
+  <div class="c"><b>Como iniciar no computador servidor</b><p class="sub">Baixe a branch de desenvolvimento, entre na pasta <code>crefaz-bridge</code> e execute <code>start.ps1</code>. O guia completo está no arquivo LEIA-ME.txt.</p><p class="sub">O endereço do túnel é temporário e precisa ser atualizado quando mudar.</p></div>
+  <div class="c"><b>Limites e segurança</b><p class="sub">O computador precisa ficar ligado. Todos compartilham uma única sessão e as ações são executadas uma por vez. Esta solução não contorna limites da Crefaz. Confirme que o compartilhamento remoto é permitido pelo portal.</p></div>`;
+  db.doc('config/crefaz_bridge').get().then(r=>{const d=r.exists?r.data():{};const u=d&&d.url||'';if($('#cfurl'))$('#cfurl').value=u;if($('#cfstatus'))$('#cfstatus').textContent=u?'Endereço central configurado.':'Aguardando o endereço do túnel gratuito.';}).catch(()=>{if($('#cfstatus'))$('#cfstatus').textContent='Não consegui ler a configuração central.'});
   return;
  }
-
  if(tab==='painel'){const o=open_(),atr=o.filter(x=>x.e.dias>0),hj=o.filter(x=>x.e.dias===0);
   const emp=loans.filter(ativo).reduce((t,l)=>t+(l.novo??l.valor),0),rec=loans.filter(own).reduce((t,l)=>t+l.parcelas.reduce((a,p)=>a+(p.pago?p.pago.valor:0),0),0);
   A.innerHTML=`${painelVisual()}${dash()}<h2>Resumo (toque para abrir)</h2><div class='g'>
@@ -1411,6 +1412,22 @@ function segunda(l){try{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='tab'){tab=b.dataset.k;$('#sb').classList.remove('open');render();scrollTo(0,0)}
+ if(a==='crefazsave'){
+  if(!adm)return modal('<p>Apenas o administrador pode configurar o endereço central.</p><div class="bt"><button data-a="x">OK</button></div>');
+  const raw=($('#cfurl')&&$('#cfurl').value||'').trim();
+  let parsed;try{parsed=new URL(raw)}catch(_){return modal('<p>Informe um endereço HTTPS válido do túnel Cloudflare.</p><div class="bt"><button data-a="x">OK</button></div>')}
+  if(parsed.protocol!=='https:'||!parsed.hostname.endsWith('.trycloudflare.com'))return modal('<p>Por segurança, informe o endereço HTTPS terminado em .trycloudflare.com.</p><div class="bt"><button data-a="x">OK</button></div>');
+  await db.doc('config/crefaz_bridge').set({url:parsed.origin,updatedAt:new Date().toISOString(),updatedBy:window.BAHIA_ME&&window.BAHIA_ME.uid||''});
+  modal('<p>Endereço central salvo. Os colaboradores já podem abrir a mesma sessão pela aba Crefaz.</p><div class="bt"><button data-a="x">OK</button></div>');render();return;
+ }
+ if(a==='crefazopen'){
+  const cfg=await db.doc('config/crefaz_bridge').get();const u=cfg.exists&&cfg.data()&&cfg.data().url;
+  if(!u)return modal('<p>O administrador ainda precisa salvar o endereço do túnel gratuito.</p><div class="bt"><button data-a="x">OK</button></div>');
+  const session=await db.session();if(!session||!session.access_token)return modal('<p>Sua sessão BahiaCred expirou. Entre novamente.</p><div class="bt"><button data-a="x">OK</button></div>');
+  $('#app').innerHTML='<div class="row"><h2 style="margin:0">Crefaz — sessão compartilhada</h2><button class="s" data-a="tab" data-k="crefaz">Voltar</button></div><iframe title="Sessão Crefaz" src="'+esc(u)+'/#token='+encodeURIComponent(session.access_token)+'" style="width:100%;height:calc(100vh - 170px);min-height:620px;border:1px solid #ccd2e8;border-radius:10px;background:#fff"></iframe>';
+  return;
+ }
+
  if(a==='menu')$('#sb').classList.toggle('open');
  if(a==='out'){SES=null;lk='';try{localStorage.removeItem('bc_s')}catch(_){}try{if(window.bahiaDB)await window.bahiaDB.signOut()}catch(_){}window.BAHIA_ME=null;location.replace('index.html');return}
  if(a==='x')close_();
