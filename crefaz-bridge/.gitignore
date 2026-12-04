@@ -1,0 +1,5 @@
+.env
+*.log
+audit.jsonl
+node_modules/
+cloudflared.exe
