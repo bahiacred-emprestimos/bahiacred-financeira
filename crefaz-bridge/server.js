@@ -3,12 +3,15 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const { spawn } = require("child_process");
 
 const PORT = Number(process.env.PORT || 8787);
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
 const ALLOWED_ROLES = new Set(["admin", "agente", "financeiro", "supervisao"]);
 const AUDIT = path.join(__dirname, "audit.jsonl");
+const CREDENTIALS_FILE = path.join(__dirname, "crefaz.credentials.dpapi");
+const PROFILE_DIR = path.join(__dirname, "crefaz-browser-profile");
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   console.error("Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo .env.");
@@ -40,6 +43,41 @@ let browser, context, page, actionQueue = Promise.resolve();
 const audit = (entry) => {
   try { fs.appendFileSync(AUDIT, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n"); } catch (_) {}
 };
+
+function protectWithWindowsDPAPI(action, input) {
+  return new Promise((resolve, reject) => {
+    const encryptScript = "$ErrorActionPreference='Stop'; $plain=[Console]::In.ReadToEnd(); $secure=ConvertTo-SecureString -String $plain -AsPlainText -Force; [Console]::Out.Write((ConvertFrom-SecureString -SecureString $secure))";
+    const decryptScript = "$ErrorActionPreference='Stop'; $blob=[Console]::In.ReadToEnd(); $secure=ConvertTo-SecureString -String $blob; $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure); try { [Console]::Out.Write([Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }";
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", action === "encrypt" ? encryptScript : decryptScript], { windowsHide: true });
+    let stdout = "", stderr = "";
+    ps.stdout.setEncoding("utf8");
+    ps.stderr.setEncoding("utf8");
+    ps.stdout.on("data", chunk => { stdout += chunk; });
+    ps.stderr.on("data", chunk => { stderr += chunk; });
+    ps.on("error", reject);
+    ps.on("close", code => {
+      if (code !== 0 || !stdout.trim()) return reject(new Error("A proteção de credenciais do Windows falhou. " + stderr.trim()));
+      resolve(stdout.trim());
+    });
+    ps.stdin.end(input, "utf8");
+  });
+}
+
+async function saveCrefazCredentials(username, password) {
+  const encrypted = await protectWithWindowsDPAPI("encrypt", JSON.stringify({ username, password }));
+  fs.writeFileSync(CREDENTIALS_FILE, encrypted, { encoding: "utf8", mode: 0o600 });
+}
+
+async function loadCrefazCredentials() {
+  if (!fs.existsSync(CREDENTIALS_FILE)) return null;
+  const encrypted = fs.readFileSync(CREDENTIALS_FILE, "utf8").trim();
+  if (!encrypted) return null;
+  const plain = await protectWithWindowsDPAPI("decrypt", encrypted);
+  const data = JSON.parse(plain);
+  if (!data.username || !data.password) return null;
+  return { username: String(data.username), password: String(data.password) };
+}
+
 
 async function auth(req, res, next) {
   try {
@@ -75,6 +113,8 @@ app.post("/api/login", async (req, res) => {
   const password = String((req.body || {}).password || "");
   if (!username || !password || username.length > 250 || password.length > 500) return res.status(400).json({ error: "Informe usuário e senha válidos." });
   if (!page || page.isClosed()) return res.status(503).json({ error: "Navegador central indisponível." });
+  try { await saveCrefazCredentials(username, password); }
+  catch (e) { return res.status(500).json({ error: "Não foi possível salvar o acesso protegido neste computador. " + e.message }); }
   const task = actionQueue.then(async () => {
     const userField = page.locator('input:not([type="password"]):visible').first();
     const passField = page.locator('input[type="password"]:visible').first();
@@ -156,11 +196,29 @@ app.use("/static", express.static(path.join(__dirname, "static"), { etag: false,
 
 (async () => {
   try {
-    browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
-    context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: false });
-    page = await context.newPage();
+    context = await chromium.launchPersistentContext(PROFILE_DIR, { headless: true, args: ["--disable-dev-shm-usage"], viewport: { width: 1365, height: 900 }, acceptDownloads: false });
+    browser = context.browser();
+    page = context.pages()[0] || await context.newPage();
     await page.goto("https://crefazon.com.br/login", { waitUntil: "domcontentloaded", timeout: 60000 });
     app.listen(PORT, "127.0.0.1", () => console.log("BahiaCred Crefaz Bridge em http://127.0.0.1:" + PORT));
+    setTimeout(async () => {
+      try {
+        const saved = await loadCrefazCredentials();
+        if (!saved || !page || page.isClosed()) return;
+        const userField = page.locator('input:not([type="password"]):visible').first();
+        const passField = page.locator('input[type="password"]:visible').first();
+        if (!(await userField.count()) || !(await passField.count())) return;
+        await userField.fill(saved.username);
+        await passField.fill(saved.password);
+        const submit = page.locator('button[type="submit"]:visible, input[type="submit"]:visible').first();
+        if (await submit.count()) await submit.click(); else await passField.press("Enter");
+        await page.waitForTimeout(1800);
+        audit({ action: "automatic_login_attempt", result: "submitted" });
+      } catch (e) {
+        audit({ action: "automatic_login_attempt", result: "error", detail: String(e.message || e).slice(0, 180) });
+        console.error("Não foi possível recuperar automaticamente o login Crefaz:", e.message);
+      }
+    }, 2500);
   } catch (e) {
     console.error("Não foi possível iniciar o navegador central:", e.message);
     process.exit(1);
@@ -168,7 +226,7 @@ app.use("/static", express.static(path.join(__dirname, "static"), { etag: false,
 })();
 
 async function shutdown() {
-  try { if (browser) await browser.close(); } catch (_) {}
+  try { if (context) await context.close(); else if (browser) await browser.close(); } catch (_) {}
   process.exit(0);
 }
 process.on("SIGINT", shutdown);
