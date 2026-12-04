@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,Arial;background:#f3f5fb;color:#172044}
 header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#0b1a4a;color:#fff}
 header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius:7px;padding:9px}button{background:#f47b20;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:#dce2f4;color:#14204a}
-#msg{padding:8px 12px;background:#fff4e9;color:#7a3a00}#frame{display:block;width:100%;height:auto;max-height:calc(100vh - 120px);object-fit:contain;touch-action:manipulation;background:#222;cursor:crosshair}
+#msg{padding:8px 12px;background:#fff4e9;color:#7a3a00}#frame{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;touch-action:manipulation;background:#222;cursor:crosshair;margin:0 auto}
 #entry{display:flex;gap:6px;padding:8px;background:#e8ecf7}#txt{flex:1;min-width:100px;border:1px solid #bbc5df}small{padding:0 10px 8px;display:block;color:#59627e}
 </style></head>
 <body>
@@ -26,7 +26,7 @@ header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius
  async function call(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...(opts.headers||{})},cache:"no-store"});if(!r.ok){let d={};try{d=await r.json()}catch(_){}throw new Error(d.error||"Falha de conexão ("+r.status+").")}return r}
  async function refresh(){if(busy)return;try{const r=await call("/api/screen");const blob=await r.blob();const previous=img.dataset.objectUrl;if(previous)URL.revokeObjectURL(previous);const next=URL.createObjectURL(blob);img.dataset.objectUrl=next;img.src=next;msg.textContent="Conectado à sessão central Crefaz. Tela atualizada."}catch(e){msg.textContent="Falha ao atualizar a tela: "+e.message}}
  async function act(body){if(busy)return;busy=true;msg.textContent="Enviando ação para a sessão central…";try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});msg.textContent="Ação enviada. Atualizando a tela…"}catch(e){msg.textContent="Falha na ação: "+e.message}finally{busy=false;await refresh()}}
- img.addEventListener("click",e=>{const r=img.getBoundingClientRect();act({type:"click",x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
+ img.addEventListener("click",e=>{const r=img.getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));act({type:"click",x,y})});
  document.getElementById("refresh").onclick=refresh;
  document.getElementById("down").onclick=()=>act({type:"scroll",dy:520});
  document.getElementById("up").onclick=()=>act({type:"scroll",dy:-520});
