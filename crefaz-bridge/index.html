@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BahiaCred · Crefaz</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,Arial;background:#f3f5fb;color:#172044}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#0b1a4a;color:#fff}
+header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius:7px;padding:9px}button{background:#f47b20;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:#dce2f4;color:#14204a}
+#msg{padding:8px 12px;background:#fff4e9;color:#7a3a00}#frame{display:block;width:100%;height:auto;max-height:calc(100vh - 120px);object-fit:contain;touch-action:manipulation;background:#222;cursor:crosshair}
+#entry{display:flex;gap:6px;padding:8px;background:#e8ecf7}#txt{flex:1;min-width:100px;border:1px solid #bbc5df}small{padding:0 10px 8px;display:block;color:#59627e}
+</style></head>
+<body>
+<header><strong>BahiaCred · Sessão Crefaz compartilhada</strong><button class="secondary" id="refresh">Atualizar tela</button><button class="secondary" id="down">↓ Rolar</button><button class="secondary" id="up">↑ Rolar</button></header>
+<div id="msg">Validando seu acesso BahiaCred…</div>
+<img id="frame" alt="Tela do portal Crefaz">
+<div id="entry"><input id="txt" autocomplete="off" placeholder="Digite no campo selecionado do portal Crefaz"><button id="send">Enviar texto</button><button class="secondary" id="enter">Enter</button></div>
+<small>Esta é uma única sessão compartilhada. As ações são executadas uma por vez. Não abra outra sessão Crefaz. Não use este módulo se a Crefaz proibir compartilhamento remoto.</small>
+<script>
+(() => {
+ const msg=document.getElementById("msg"), img=document.getElementById("frame"), txt=document.getElementById("txt");
+ const token=(location.hash.match(/token=([^&]+)/)||[])[1];
+ let busy=false;
+ if(!token){msg.textContent="Acesso não recebido. Feche esta tela e entre novamente pela BahiaCred.";return}
+ const headers={"Authorization":"Bearer "+decodeURIComponent(token),"Content-Type":"application/json"};
+ async function call(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...(opts.headers||{})},cache:"no-store"});if(!r.ok){let d={};try{d=await r.json()}catch(_){}throw new Error(d.error||"Falha de conexão ("+r.status+").")}return r}
+ async function refresh(){if(busy)return;try{const r=await call("/api/screen");img.src=URL.createObjectURL(await r.blob());msg.textContent="Conectado à sessão central Crefaz. A tela é compartilhada entre os colaboradores."}catch(e){msg.textContent=e.message}}
+ async function act(body){if(busy)return;busy=true;try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});await refresh()}catch(e){msg.textContent=e.message}finally{busy=false}}
+ img.addEventListener("click",e=>{const r=img.getBoundingClientRect();act({type:"click",x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
+ document.getElementById("refresh").onclick=refresh;
+ document.getElementById("down").onclick=()=>act({type:"scroll",dy:520});
+ document.getElementById("up").onclick=()=>act({type:"scroll",dy:-520});
+ document.getElementById("send").onclick=()=>{if(txt.value){act({type:"type",value:txt.value});txt.value=""}};
+ document.getElementById("enter").onclick=()=>act({type:"press",key:"Enter"});
+ txt.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("send").click()}});
+ (async()=>{try{const r=await call("/api/status");const d=await r.json();msg.textContent="Sessão central ativa · perfil "+d.operator+". Faça login no portal se necessário.";await refresh();setInterval(refresh,1800)}catch(e){msg.textContent=e.message}})();
+})();
+</script></body></html>

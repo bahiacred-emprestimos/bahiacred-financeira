@@ -142,19 +142,48 @@ function open_(){const out=[];loans.filter(l=>ativo(l)&&own(l)).forEach(l=>l.par
 function EC_(){return `<div class='bt' style='margin-bottom:8px'>${tabs().some(t=>t[0]==='emp')?`<button class='sm ${tab==='emp'?'':'s'}' data-a='tab' data-k='emp'>📄 Empréstimos</button>`:''}${tabs().some(t=>t[0]==='cli')?`<button class='sm ${tab==='cli'?'':'s'}' data-a='tab' data-k='cli'>👥 Clientes</button>`:''}</div>`}
 function greet(){const e=$('#hi');if(!e)return;if(!SES||!me){e.innerHTML='';return}const d=new Date();e.innerHTML='Seja bem-vindo, <b>'+esc(me.nome||'Agente')+'</b><br>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 setInterval(greet,30000);
+window.BC_CREFAZ={};
+window.BC_CREFAZ.init=async function(){
+ const host=document.getElementById('cr_host'),msg=document.getElementById('cr_msg');
+ if(!host||!db)return;
+ try{
+  const ses=await db.session(); if(!ses||!ses.access_token)throw new Error('Sessão BahiaCred expirada. Entre novamente.');
+  const ref=db.doc('config/crefaz_bridge'); const snap=await ref.get(); const cfg=snap.exists?snap.data():{};
+  const admin=rl()==='admin';
+  const base=String(cfg.url||'').trim().replace(/\/$/,'');
+  if(admin){
+   const u=document.getElementById('cr_url'),save=document.getElementById('cr_save'),user=document.getElementById('cr_user'),pass=document.getElementById('cr_pass'),login=document.getElementById('cr_login');
+   if(u)u.value=base;
+   if(save)save.onclick=async()=>{const v=u.value.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(v)){msg.textContent='Informe o endereço HTTPS do serviço central.';return}await ref.set({url:v,updatedAt:new Date().toISOString()});msg.textContent='Endereço salvo. O módulo será conectado.';window.BC_CREFAZ.init()};
+   if(login)login.onclick=async()=>{
+    if(!base){msg.textContent='Configure primeiro o endereço do serviço central.';return}
+    if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz.';return}
+    login.disabled=true;msg.textContent='Enviando credenciais diretamente à sessão central…';
+    try{const r=await fetch(base+'/api/login',{method:'POST',headers:{Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:JSON.stringify({username:user.value.trim(),password:pass.value})});
+     const d=await r.json();if(!r.ok)throw new Error(d.error||'Não foi possível autenticar no Crefaz.');
+     pass.value='';msg.textContent=d.message||'Solicitação enviada. Confira a tela Crefaz abaixo.';host.src=base+'/#token='+encodeURIComponent(ses.access_token);
+    }catch(e){msg.textContent=e.message}finally{login.disabled=false}
+   };
+  }
+  if(!base){msg.textContent=admin?'Cadastre o endereço HTTPS do serviço central para conectar a sessão Crefaz.':'O administrador ainda não configurou a sessão central Crefaz.';return}
+  host.src=base+'/#token='+encodeURIComponent(ses.access_token);
+  msg.textContent='Conectando à sessão compartilhada Crefaz…';
+ }catch(e){msg.textContent=e.message||'Não foi possível conectar ao módulo Crefaz.'}
+};
 function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosList();if(adm&&!MIG&&(FN.orc||FN.cr||FN.caixa0||FN.dcl||FN.fin_g)){MIG=1;migrateFin()}setTimeout(cu,0);if(!tabs().some(t=>t[0]===tab))tab=tabs()[0][0];
  $('#nav').innerHTML=tabs().filter(([k])=>k!=='cli').map(([k,t])=>`<button class="${tab===k||(k==='emp'&&tab==='cli')?'on':''}" data-a="tab" data-k="${k}">${t}</button>`).join('');
  const A=$('#app');
  if(tab==='crefaz'){
-  A.innerHTML=`<div class="row"><h2 style="margin:0">Módulo Crefaz</h2><span class="tag soon">Acesso assistido</span></div>
-  <div class="c"><div class="k">PORTAL DO CORRESPONDENTE</div><div class="v">CrefazON</div><p class="sub">Entre com seu usuário individual. O acesso e a autenticação continuam sendo realizados diretamente no portal oficial.</p>
-  <a href="https://crefazon.com.br/login" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:var(--pri);color:var(--prit);padding:10px 14px;border-radius:9px;text-decoration:none;font-weight:700">Abrir CrefazON ↗</a></div>
-  <h2>Fluxo de operação</h2>
-  <div class="c"><b>1. Identificar o cliente</b><p class="sub">Selecione ou cadastre o cliente no módulo de clientes do portal BahiaCred. A vinculação automática ainda não está habilitada.</p></div>
-  <div class="c"><b>2. Pré-análise e autorização</b><p class="sub">Só avance com consultas após registrar a autorização expressa do cliente.</p></div>
-  <div class="c"><b>3. Conferência e cadastro</b><p class="sub">Revise dados, documentos e condições. Cadastro, envio de documentos, cancelamento e reenvio permanecem sob ação humana.</p></div>
-  <div class="c"><b>4. Acompanhamento</b><p class="sub">A consulta e a atualização automática de status ainda não estão conectadas. Este painel não é um espelho em tempo real do CrefazON.</p></div>
-  <div class="c"><b>Segurança</b><p class="sub">Senha, CAPTCHA e autenticação adicional são informados diretamente no portal oficial e não são armazenados na BahiaCred.</p></div>`;
+  const admin=rl()==='admin';
+  A.innerHTML=`<div class="row"><h2 style="margin:0">Crefaz integrado</h2><span class="tag soon">Sessão central compartilhada</span></div>
+  ${admin?`<div class="c"><b>Gestão do acesso Crefaz</b><p class="sub">Configure o endereço HTTPS do computador que mantém a sessão central. O usuário e a senha são enviados apenas para iniciar a sessão e não ficam gravados na BahiaCred.</p>
+  <label>Endereço do serviço central</label><input id="cr_url" type="url" placeholder="https://seu-tunel.trycloudflare.com">
+  <div class="bt"><button id="cr_save">Salvar endereço</button></div>
+  <div class="r2"><div><label>Usuário Crefaz</label><input id="cr_user" autocomplete="off"></div><div><label>Senha Crefaz</label><input id="cr_pass" type="password" autocomplete="new-password"></div></div>
+  <div class="bt"><button id="cr_login">Entrar na sessão central</button></div></div>`:''}
+  <div class="c"><div id="cr_msg" class="sub">Preparando módulo…</div><iframe id="cr_host" title="Sessão Crefaz compartilhada" style="width:100%;height:78vh;min-height:620px;border:1px solid var(--bd);border-radius:10px;background:#fff" allow="clipboard-read; clipboard-write"></iframe></div>
+  <p class="sub">Todos os colaboradores autorizados visualizam a mesma sessão. As ações são enfileiradas; evitem operar simultaneamente. CAPTCHA e autenticações adicionais continuam sendo resolvidos normalmente, sem bypass.</p>`;
+  setTimeout(()=>window.BC_CREFAZ.init(),0);
   return;
  }
  if(tab==='painel'){const o=open_(),atr=o.filter(x=>x.e.dias>0),hj=o.filter(x=>x.e.dias===0);
