@@ -24,8 +24,8 @@ header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius
  if(!token){msg.textContent="Acesso não recebido. Feche esta tela e entre novamente pela BahiaCred.";return}
  const headers={"Authorization":"Bearer "+decodeURIComponent(token),"Content-Type":"application/json"};
  async function call(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...(opts.headers||{})},cache:"no-store"});if(!r.ok){let d={};try{d=await r.json()}catch(_){}throw new Error(d.error||"Falha de conexão ("+r.status+").")}return r}
- async function refresh(){if(busy)return;try{const r=await call("/api/screen");img.src=URL.createObjectURL(await r.blob());msg.textContent="Conectado à sessão central Crefaz. A tela é compartilhada entre os colaboradores."}catch(e){msg.textContent=e.message}}
- async function act(body){if(busy)return;busy=true;try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});await refresh()}catch(e){msg.textContent=e.message}finally{busy=false}}
+ async function refresh(){if(busy)return;try{const r=await call("/api/screen");const blob=await r.blob();const previous=img.dataset.objectUrl;if(previous)URL.revokeObjectURL(previous);const next=URL.createObjectURL(blob);img.dataset.objectUrl=next;img.src=next;msg.textContent="Conectado à sessão central Crefaz. Tela atualizada."}catch(e){msg.textContent="Falha ao atualizar a tela: "+e.message}}
+ async function act(body){if(busy)return;busy=true;msg.textContent="Enviando ação para a sessão central…";try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});msg.textContent="Ação enviada. Atualizando a tela…"}catch(e){msg.textContent="Falha na ação: "+e.message}finally{busy=false;await refresh()}}
  img.addEventListener("click",e=>{const r=img.getBoundingClientRect();act({type:"click",x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
  document.getElementById("refresh").onclick=refresh;
  document.getElementById("down").onclick=()=>act({type:"scroll",dy:520});
