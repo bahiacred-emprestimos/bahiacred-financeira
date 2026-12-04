@@ -25,7 +25,7 @@ header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius
  const headers={"Authorization":"Bearer "+decodeURIComponent(token),"Content-Type":"application/json"};
  async function call(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...(opts.headers||{})},cache:"no-store"});if(!r.ok){let d={};try{d=await r.json()}catch(_){}throw new Error(d.error||"Falha de conexão ("+r.status+").")}return r}
  async function refresh(silent=false){if(busy)return;try{const r=await call("/api/screen");const blob=await r.blob();const previous=img.dataset.objectUrl;if(previous)URL.revokeObjectURL(previous);const next=URL.createObjectURL(blob);img.dataset.objectUrl=next;img.src=next;if(!silent)msg.textContent="Conectado à sessão central Crefaz. Tela atualizada."}catch(e){msg.textContent="Falha ao atualizar a tela: "+e.message}}
- async function act(body){if(busy)return;busy=true;msg.textContent="Enviando ação para a sessão central…";let result="";try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});result="Comando aceito pelo navegador central."}catch(e){result="Falha no comando: "+e.message}finally{busy=false;await refresh(true);msg.textContent=result+" "+(img.complete&&img.naturalWidth?"Imagem atualizada.":"Não foi possível atualizar a imagem.")}}
+ async function act(body){if(busy)return;busy=true;msg.textContent="Enviando ação para a sessão central…";let result="";try{await call("/api/action",{method:"POST",body:JSON.stringify(body)});result="Comando aceito pelo navegador central."}catch(e){result="Falha no comando: "+e.message}finally{busy=false;await refresh(true);msg.textContent=result+" Operador: "+(window.currentOperatorName||"não identificado")+". "+(img.complete&&img.naturalWidth?"Imagem atualizada.":"Não foi possível atualizar a imagem.")}}
  img.addEventListener("click",e=>{const r=img.getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));act({type:"click",x,y})});
  document.getElementById("refresh").onclick=refresh;
  document.getElementById("down").onclick=()=>act({type:"scroll",dy:520});
@@ -33,6 +33,6 @@ header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius
  document.getElementById("send").onclick=()=>{if(txt.value){act({type:"type",value:txt.value});txt.value=""}};
  document.getElementById("enter").onclick=()=>act({type:"press",key:"Enter"});
  txt.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("send").click()}});
- (async()=>{try{const r=await call("/api/status");const d=await r.json();msg.textContent="Sessão central ativa · perfil "+d.operator+". Faça login no portal se necessário.";await refresh();setInterval(refresh,1800)}catch(e){msg.textContent=e.message}})();
+ (async()=>{try{const r=await call("/api/status");const d=await r.json();window.currentOperatorName=d.operatorName||"Usuário não identificado";msg.textContent="Sessão central ativa · Digitador: "+window.currentOperatorName+". Faça login no portal se necessário.";await refresh();setInterval(refresh,1800)}catch(e){msg.textContent=e.message}})();
 })();
 </script></body></html>
