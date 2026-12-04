@@ -847,7 +847,7 @@ function finPage(){if(adm&&FNL&&!FCAUTO){FCAUTO=1;fechAuto()}const yrs=[...new S
  return nav+body}
 const dAll=()=>SES?SES.role!=='agent':adm;
 const rl=()=>SES?SES.role:'nenhum';
-const TPERM={sup:['painel','crm','lig','atend','mail','vendas','cobr','emp','cli','rel','gestao','conta'],fin:['painel','cobr','emp','cli','rel','gestao','desp','fin','cons','aud','val','conta'],agent:['crm','lig','atend','cli','emp','cobr','conta']};
+const TPERM={sup:['painel','crm','lig','atend','mail','vendas','cobr','emp','cli','rel','gestao','conta','crefaz'],fin:['painel','cobr','emp','cli','rel','gestao','desp','fin','cons','aud','val','conta','crefaz'],agent:['crm','lig','atend','cli','emp','cobr','conta','crefaz']};
 const tabs=()=>{const r=rl();if(r==='admin')return TABS;const p=TPERM[r]||[];return TABS.filter(t=>p.includes(t[0]))};
 const homeTab=()=>{const r=rl();return r==='agent'?'conta':r==='admin'?'painel':((TPERM[r]||['painel'])[0])};
 async function migrateFin(){const K=['orc','dcl','cr','caixa0','fin_g'],M={};K.forEach(k=>{if(CFG[k]!==undefined)M[k]=CFG[k]});if(!Object.keys(M).length)return;FN={...M,...FN};await db.doc('config/fin').set(FN);const c={...CFG};K.forEach(k=>delete c[k]);CFG=c;await db.doc('config/geral').set(CFG)}
