@@ -75,10 +75,12 @@ app.post("/api/login", async (req, res) => {
   const password = String((req.body || {}).password || "");
   if (!username || !password || username.length > 250 || password.length > 500) return res.status(400).json({ error: "Informe usuário e senha válidos." });
   if (!page || page.isClosed()) return res.status(503).json({ error: "Navegador central indisponível." });
-  try {
+  const task = actionQueue.then(async () => {
     const userField = page.locator('input:not([type="password"]):visible').first();
     const passField = page.locator('input[type="password"]:visible').first();
-    if (!(await userField.count()) || !(await passField.count())) return res.status(422).json({ error: "Não identifiquei os campos de login do Crefaz. Use a tela compartilhada para concluir manualmente." });
+    if (!(await userField.count()) || !(await passField.count())) {
+      throw new Error("Não identifiquei os campos de login do Crefaz. Use a tela compartilhada para concluir manualmente.");
+    }
     await userField.fill(username);
     await passField.fill(password);
     const submit = page.locator('button[type="submit"]:visible, input[type="submit"]:visible').first();
@@ -87,10 +89,16 @@ app.post("/api/login", async (req, res) => {
     await page.waitForTimeout(1800);
     const stillPassword = await page.locator('input[type="password"]:visible').count();
     audit({ operator: req.operator.id, role: req.operator.role, action: "login_attempt" });
-    if (stillPassword) return res.status(202).json({ ok: true, message: "Dados enviados. Confira a tela; pode haver CAPTCHA, validação ou etapa adicional." });
-    return res.json({ ok: true, message: "Etapa de login enviada. Confira a tela compartilhada antes de operar." });
+    return stillPassword
+      ? { status: 202, body: { ok: true, message: "Dados enviados. Confira a tela; pode haver CAPTCHA, validação ou etapa adicional." } }
+      : { status: 200, body: { ok: true, message: "Etapa de login enviada. Confira a tela compartilhada antes de operar." } };
+  });
+  actionQueue = task.then(() => {}, () => {});
+  try {
+    const result = await task;
+    return res.status(result.status).json(result.body);
   } catch (e) {
-    res.status(422).json({ error: "Não foi possível preencher o formulário Crefaz. Conclua o login pela tela compartilhada." });
+    return res.status(422).json({ error: e.message || "Não foi possível preencher o formulário Crefaz. Conclua o login pela tela compartilhada." });
   }
 });
 
