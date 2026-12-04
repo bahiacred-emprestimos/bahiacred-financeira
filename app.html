@@ -128,7 +128,7 @@ const MULTA=.02,MORA=.01; // multa 2% + mora 1% ao mês (pro rata)
 window.addEventListener('unhandledrejection',()=>{try{flash('Uma ação não foi salva. Confira a conexão e tente de novo.')}catch(_){}});
 let sb=null,db=null,clients=[],loans=[],tab='painel',loaded=0,ff='Todos',W={},AG=[],CFG={meta:0},FN={},MIG=0,IU=[],LA=[],CA=[],me=null,adm=false,myId=null,viewAg='',U=null,canAdm=false,SES=null,ready=0,LOGO='',lk='';
 SES=null;try{localStorage.removeItem('bc_s')}catch(_){}
-const TABS=[['painel','📊 Painel'],['crm','📞 CRM'],['lig','☎️ Ligações'],['atend','💬 Atendimento'],['mail','📋 Mailing'],['vendas','🧾 Vendas'],['cobr','💬 Cobranças'],['emp','📄 Empréstimos e clientes'],['cli','👥 Clientes'],['rel','📈 Relatório'],['gestao','🎯 Gestão à Vista'],['desp','💸 Despesas'],['fin','💰 Financeiro'],['cons','🏛 Consolidado'],['aud','🧾 Auditoria'],['val','✅ Validação'],['eq','🏆 Equipe'],['conta','👤 Minha conta']];
+const TABS=[['painel','📊 Painel'],['crm','📞 CRM'],['lig','☎️ Ligações'],['atend','💬 Atendimento'],['mail','📋 Mailing'],['vendas','🧾 Vendas'],['cobr','💬 Cobranças'],['emp','📄 Empréstimos e clientes'],['cli','👥 Clientes'],['rel','📈 Relatório'],['gestao','🎯 Gestão à Vista'],['desp','💸 Despesas'],['fin','💰 Financeiro'],['cons','🏛 Consolidado'],['aud','🧾 Auditoria'],['val','✅ Validação'],['eq','🏆 Equipe'],['conta','👤 Minha conta'],['crefaz','🏦 Crefaz']];
 
 function pmt(P,t,n,tipo){const i=t/100;P=P*Math.pow(1+i,(CAR-30)/30);if(tipo==='price')return i?P*i/(1-Math.pow(1+i,-n)):P/n;return P*(1+i*n)/n}
 function gerar(P,t,n,tipo,p1){const v=Math.round(pmt(P,t,n,tipo)*100)/100;return Array.from({length:n},(_,k)=>({n:k+1,venc:addM(p1,k),valor:v,pago:null}))}
@@ -145,6 +145,18 @@ setInterval(greet,30000);
 function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosList();if(adm&&!MIG&&(FN.orc||FN.cr||FN.caixa0||FN.dcl||FN.fin_g)){MIG=1;migrateFin()}setTimeout(cu,0);if(!tabs().some(t=>t[0]===tab))tab=tabs()[0][0];
  $('#nav').innerHTML=tabs().filter(([k])=>k!=='cli').map(([k,t])=>`<button class="${tab===k||(k==='emp'&&tab==='cli')?'on':''}" data-a="tab" data-k="${k}">${t}</button>`).join('');
  const A=$('#app');
+ if(tab==='crefaz'){
+  A.innerHTML=`<div class="row"><h2 style="margin:0">Módulo Crefaz</h2><span class="tag soon">Acesso assistido</span></div>
+  <div class="c"><div class="k">PORTAL DO CORRESPONDENTE</div><div class="v">CrefazON</div><p class="sub">Entre com seu usuário individual. O acesso e a autenticação continuam sendo realizados diretamente no portal oficial.</p>
+  <a href="https://crefazon.com.br/login" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:var(--pri);color:var(--prit);padding:10px 14px;border-radius:9px;text-decoration:none;font-weight:700">Abrir CrefazON ↗</a></div>
+  <h2>Fluxo de operação</h2>
+  <div class="c"><b>1. Identificar o cliente</b><p class="sub">Selecione ou cadastre o cliente no módulo de clientes do portal BahiaCred. A vinculação automática ainda não está habilitada.</p></div>
+  <div class="c"><b>2. Pré-análise e autorização</b><p class="sub">Só avance com consultas após registrar a autorização expressa do cliente.</p></div>
+  <div class="c"><b>3. Conferência e cadastro</b><p class="sub">Revise dados, documentos e condições. Cadastro, envio de documentos, cancelamento e reenvio permanecem sob ação humana.</p></div>
+  <div class="c"><b>4. Acompanhamento</b><p class="sub">A consulta e a atualização automática de status ainda não estão conectadas. Este painel não é um espelho em tempo real do CrefazON.</p></div>
+  <div class="c"><b>Segurança</b><p class="sub">Senha, CAPTCHA e autenticação adicional são informados diretamente no portal oficial e não são armazenados na BahiaCred.</p></div>`;
+  return;
+ }
  if(tab==='painel'){const o=open_(),atr=o.filter(x=>x.e.dias>0),hj=o.filter(x=>x.e.dias===0);
   const emp=loans.filter(ativo).reduce((t,l)=>t+(l.novo??l.valor),0),rec=loans.filter(own).reduce((t,l)=>t+l.parcelas.reduce((a,p)=>a+(p.pago?p.pago.valor:0),0),0);
   A.innerHTML=`${painelVisual()}${dash()}<h2>Resumo (toque para abrir)</h2><div class='g'>
@@ -838,7 +850,7 @@ function finPage(){if(adm&&FNL&&!FCAUTO){FCAUTO=1;fechAuto()}const yrs=[...new S
  return nav+body}
 const dAll=()=>SES?SES.role!=='agent':adm;
 const rl=()=>SES?SES.role:'nenhum';
-const TPERM={sup:['painel','crm','lig','atend','mail','vendas','cobr','emp','cli','rel','gestao','conta'],fin:['painel','cobr','emp','cli','rel','gestao','desp','fin','cons','aud','val','conta'],agent:['crm','lig','atend','cli','emp','cobr','conta']};
+const TPERM={sup:['painel','crm','lig','atend','mail','vendas','cobr','emp','cli','rel','gestao','conta','crefaz'],fin:['painel','cobr','emp','cli','rel','gestao','desp','fin','cons','aud','val','conta','crefaz'],agent:['crm','lig','atend','cli','emp','cobr','conta','crefaz']};
 const tabs=()=>{const r=rl();if(r==='admin')return TABS;const p=TPERM[r]||[];return TABS.filter(t=>p.includes(t[0]))};
 const homeTab=()=>{const r=rl();return r==='agent'?'conta':r==='admin'?'painel':((TPERM[r]||['painel'])[0])};
 async function migrateFin(){const K=['orc','dcl','cr','caixa0','fin_g'],M={};K.forEach(k=>{if(CFG[k]!==undefined)M[k]=CFG[k]});if(!Object.keys(M).length)return;FN={...M,...FN};await db.doc('config/fin').set(FN);const c={...CFG};K.forEach(k=>delete c[k]);CFG=c;await db.doc('config/geral').set(CFG)}
