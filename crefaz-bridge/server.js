@@ -51,7 +51,7 @@ async function auth(req, res, next) {
     });
     if (!u.ok) return res.status(401).json({ error: "Sessão BahiaCred inválida ou expirada." });
     const user = await u.json();
-    const p = await fetch(SUPABASE_URL + "/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=funcao,ativo", {
+    const p = await fetch(SUPABASE_URL + "/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=nome,funcao,ativo", {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token }
     });
     if (!p.ok) return res.status(403).json({ error: "Não foi possível validar o perfil." });
@@ -60,7 +60,7 @@ async function auth(req, res, next) {
     if (!profile || profile.ativo !== true || !ALLOWED_ROLES.has(profile.funcao)) {
       return res.status(403).json({ error: "Seu perfil não está autorizado a usar o módulo Crefaz." });
     }
-    req.operator = { id: user.id, role: profile.funcao };
+    req.operator = { id: user.id, name: String(profile.nome || user.email || "Usuário BahiaCred"), role: profile.funcao };
     next();
   } catch (e) {
     res.status(503).json({ error: "Falha ao validar acesso BahiaCred." });
@@ -88,7 +88,7 @@ app.post("/api/login", async (req, res) => {
     else await passField.press("Enter");
     await page.waitForTimeout(1800);
     const stillPassword = await page.locator('input[type="password"]:visible').count();
-    audit({ operator: req.operator.id, role: req.operator.role, action: "login_attempt" });
+    audit({ operator: req.operator.id, operatorName: req.operator.name, role: req.operator.role, action: "login_attempt" });
     return stillPassword
       ? { status: 202, body: { ok: true, message: "Dados enviados. Confira a tela; pode haver CAPTCHA, validação ou etapa adicional." } }
       : { status: 200, body: { ok: true, message: "Etapa de login enviada. Confira a tela compartilhada antes de operar." } };
@@ -107,7 +107,7 @@ app.get("/api/status", async (req, res) => {
   if (!page || page.isClosed()) return res.status(503).json({ error: "Navegador central ainda está iniciando." });
   let title = "", url = "";
   try { title = await page.title(); url = page.url(); } catch (_) {}
-  res.json({ ok: true, title, url, operator: req.operator.role, sharedSession: true });
+  res.json({ ok: true, title, url, operator: req.operator.role, operatorName: req.operator.name, sharedSession: true });
 });
 
 app.get("/api/screen", async (_req, res) => {
@@ -143,9 +143,9 @@ app.post("/api/action", async (req, res) => {
       const dy = Math.max(-700, Math.min(700, Number(req.body.dy) || 0));
       await page.mouse.wheel(0, dy);
     }
-    audit({ operator: req.operator.id, role: req.operator.role, action: type });
+    audit({ operator: req.operator.id, operatorName: req.operator.name, role: req.operator.role, action: type });
     await page.waitForTimeout(180);
-    res.json({ ok: true });
+    res.json({ ok: true, operatorName: req.operator.name });
   });
   actionQueue = task.catch(() => {});
   try { await task; } catch (e) { res.status(400).json({ error: e.message || "Não foi possível executar a ação." }); }
