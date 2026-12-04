@@ -128,7 +128,7 @@ const MULTA=.02,MORA=.01; // multa 2% + mora 1% ao mês (pro rata)
 window.addEventListener('unhandledrejection',()=>{try{flash('Uma ação não foi salva. Confira a conexão e tente de novo.')}catch(_){}});
 let sb=null,db=null,clients=[],loans=[],tab='painel',loaded=0,ff='Todos',W={},AG=[],CFG={meta:0},FN={},MIG=0,IU=[],LA=[],CA=[],me=null,adm=false,myId=null,viewAg='',U=null,canAdm=false,SES=null,ready=0,LOGO='',lk='';
 SES=null;try{localStorage.removeItem('bc_s')}catch(_){}
-const TABS=[['painel','📊 Painel'],['crm','📞 CRM'],['lig','☎️ Ligações'],['atend','💬 Atendimento'],['mail','📋 Mailing'],['vendas','🧾 Vendas'],['cobr','💬 Cobranças'],['emp','📄 Empréstimos e clientes'],['cli','👥 Clientes'],['rel','📈 Relatório'],['gestao','🎯 Gestão à Vista'],['desp','💸 Despesas'],['fin','💰 Financeiro'],['cons','🏛 Consolidado'],['aud','🧾 Auditoria'],['val','✅ Validação'],['eq','🏆 Equipe'],['conta','👤 Minha conta'],['crefaz','🏦 Crefaz']];
+const TABS=[['painel','📊 Painel'],['crefaz','🏦 Crefaz'],['crm','📞 CRM'],['lig','☎️ Ligações'],['atend','💬 Atendimento'],['mail','📋 Mailing'],['vendas','🧾 Vendas'],['cobr','💬 Cobranças'],['emp','📄 Empréstimos e clientes'],['cli','👥 Clientes'],['rel','📈 Relatório'],['gestao','🎯 Gestão à Vista'],['desp','💸 Despesas'],['fin','💰 Financeiro'],['cons','🏛 Consolidado'],['aud','🧾 Auditoria'],['val','✅ Validação'],['eq','🏆 Equipe'],['conta','👤 Minha conta']];
 
 function pmt(P,t,n,tipo){const i=t/100;P=P*Math.pow(1+i,(CAR-30)/30);if(tipo==='price')return i?P*i/(1-Math.pow(1+i,-n)):P/n;return P*(1+i*n)/n}
 function gerar(P,t,n,tipo,p1){const v=Math.round(pmt(P,t,n,tipo)*100)/100;return Array.from({length:n},(_,k)=>({n:k+1,venc:addM(p1,k),valor:v,pago:null}))}
