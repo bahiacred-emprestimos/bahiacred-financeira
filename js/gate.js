@@ -13,8 +13,9 @@
         document.body.innerHTML = '<div style="font-family:sans-serif;padding:24px">Não consegui ler o seu perfil no banco. Erro: ' + String((e && e.message) || e).replace(/</g, '') + '</div>';
         return null;
       }
-      if (!p || !p.funcao) {
-        document.body.innerHTML = '<div style="font-family:sans-serif;padding:24px">Seu usuário ainda não tem função definida. Fale com o administrador.</div>';
+      if (!p || !p.funcao || p.ativo !== true) {
+        await window.bahiaDB.signOut();
+        document.body.innerHTML = '<div style="font-family:sans-serif;padding:24px">Este acesso está inativo ou sem perfil válido. Fale com o administrador.</div>';
         return null;
       }
       window.BAHIA_ME = { uid: s.user.id, funcao: p.funcao, agent: p.agent_id || null };
