@@ -107,6 +107,19 @@ async function auth(req, res, next) {
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "BahiaCred Crefaz Bridge" }));
 app.use("/api", auth);
+app.post("/api/credentials", async (req, res) => {
+  if (req.operator.role !== "admin") return res.status(403).json({ error: "Somente o administrador pode salvar o acesso Crefaz." });
+  const username = String((req.body || {}).username || "").trim();
+  const password = String((req.body || {}).password || "");
+  if (!username || !password || username.length > 250 || password.length > 500) return res.status(400).json({ error: "Informe usuário e senha Crefaz válidos." });
+  try {
+    await saveCrefazCredentials(username, password);
+    audit({ operator: req.operator.id, operatorName: req.operator.name, role: req.operator.role, action: "credentials_saved" });
+    return res.json({ ok: true, message: "Acesso Crefaz salvo com proteção do Windows neste computador. Agora você pode entrar na sessão." });
+  } catch (e) {
+    return res.status(500).json({ error: "Não foi possível salvar o acesso protegido. " + e.message });
+  }
+});
 app.post("/api/login", async (req, res) => {
   if (req.operator.role !== "admin") return res.status(403).json({ error: "Somente o administrador pode configurar o acesso Crefaz." });
   const username = String((req.body || {}).username || "").trim();
