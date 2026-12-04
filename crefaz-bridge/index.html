@@ -5,10 +5,10 @@
 <title>BahiaCred · Crefaz</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,Arial;background:#f3f5fb;color:#172044}
-header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#0b1a4a;color:#fff}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#0b1a4a;color:#fff;position:sticky;top:0;z-index:5}
 header strong{margin-right:auto}button,input{font:inherit;border:0;border-radius:7px;padding:9px}button{background:#f47b20;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:#dce2f4;color:#14204a}
-#msg{padding:8px 12px;background:#fff4e9;color:#7a3a00}#frame{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;touch-action:manipulation;background:#222;cursor:crosshair;margin:0 auto}
-#entry{display:flex;gap:6px;padding:8px;background:#e8ecf7}#txt{flex:1;min-width:100px;border:1px solid #bbc5df}small{padding:0 10px 8px;display:block;color:#59627e}
+#msg{padding:8px 12px;background:#fff4e9;color:#7a3a00}#frame{display:block;width:100%;height:calc(100vh - 190px);max-width:100%;max-height:none;object-fit:contain;touch-action:manipulation;background:#222;cursor:crosshair;margin:0 auto}
+#entry{display:flex;gap:6px;padding:10px;background:#e8ecf7;position:sticky;bottom:0;z-index:5;box-shadow:0 -2px 8px #0002}#txt{flex:1;min-width:100px;border:1px solid #bbc5df}small{padding:0 10px 8px;display:block;color:#59627e}
 </style></head>
 <body>
 <header><strong>BahiaCred · Sessão Crefaz compartilhada</strong><button class="secondary" id="refresh">Atualizar tela</button><button class="secondary" id="down">↓ Rolar</button><button class="secondary" id="up">↑ Rolar</button></header>
