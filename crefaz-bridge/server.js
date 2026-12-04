@@ -204,21 +204,37 @@ app.use("/static", express.static(path.join(__dirname, "static"), { etag: false,
     setTimeout(async () => {
       try {
         const saved = await loadCrefazCredentials();
-        if (!saved || !page || page.isClosed()) return;
-        const userField = page.locator('input:not([type="password"]):visible').first();
-        const passField = page.locator('input[type="password"]:visible').first();
-        if (!(await userField.count()) || !(await passField.count())) return;
+        if (!saved) {
+          audit({ action: "automatic_login_attempt", result: "no_saved_credentials" });
+          return;
+        }
+        // O portal pode montar o formulário depois do DOMContentLoaded.
+        // Aguarda até 45 segundos pelos campos, sem registrar usuário ou senha.
+        const deadline = Date.now() + 45000;
+        let userField, passField;
+        while (Date.now() < deadline && page && !page.isClosed()) {
+          userField = page.locator('input:not([type="password"]):visible').first();
+          passField = page.locator('input[type="password"]:visible').first();
+          if (await userField.count() && await passField.count()) break;
+          await page.waitForTimeout(1000);
+        }
+        if (!page || page.isClosed() || !(await userField.count()) || !(await passField.count())) {
+          audit({ action: "automatic_login_attempt", result: "login_fields_not_found" });
+          console.warn("Credenciais protegidas encontradas, mas os campos de login Crefaz não apareceram em 45 segundos.");
+          return;
+        }
         await userField.fill(saved.username);
         await passField.fill(saved.password);
         const submit = page.locator('button[type="submit"]:visible, input[type="submit"]:visible').first();
         if (await submit.count()) await submit.click(); else await passField.press("Enter");
         await page.waitForTimeout(1800);
         audit({ action: "automatic_login_attempt", result: "submitted" });
+        console.log("Credenciais Crefaz recuperadas e enviadas. Se houver CAPTCHA ou validação adicional, conclua na tela compartilhada.");
       } catch (e) {
         audit({ action: "automatic_login_attempt", result: "error", detail: String(e.message || e).slice(0, 180) });
         console.error("Não foi possível recuperar automaticamente o login Crefaz:", e.message);
       }
-    }, 2500);
+    }, 1500);
   } catch (e) {
     console.error("Não foi possível iniciar o navegador central:", e.message);
     process.exit(1);
