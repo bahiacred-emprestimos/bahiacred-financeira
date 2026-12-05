@@ -151,7 +151,7 @@
     }).join('');
     var html = '<div class="row"><div><h2 style="margin:0">Rentabilidade e produtividade</h2><div class="sub">Visão gerencial · competência selecionada</div></div>' +
       (isAdmin ? '<button data-a="rentab-new-cost">+ Custo de colaborador</button>' : '') + '</div>' +
-      '<div class="c" style="margin-top:10px"><label>Competência</label><select id="rentab_mes" data-a="rentab-period">' + periodOpts + '</select></div>' +
+      '<div class="c" style="margin-top:10px"><label>Competência</label><select id="rentab_mes">' + periodOpts + '</select></div>' +
       '<div class="g">' +
       cartao('Produção em vendas', r.producao, '', r.vendas.length + ' venda(s) sem cancelamentos') +
       cartao('Comissão estimada', r.estimada, 'soon', 'Estimativa pelas regras comerciais cadastradas') +
@@ -237,9 +237,6 @@
         await rsave(Object.assign({}, receipt, { agenteId: sel.value }));
         render();
       } catch (_) {}
-    } else if (a === 'rentab-period') {
-      mes = b.value || mes;
-      render();
     }
   });
   render = function () {
