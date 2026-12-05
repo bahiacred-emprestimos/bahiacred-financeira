@@ -1619,6 +1619,7 @@ document.addEventListener('input',e=>{if(e.target.closest('#pv,.c'))preview(e)})
  db.doc('config/fin').onSnapshot(x=>{FN=x.exists?JSON.parse(JSON.stringify(x.data())):{};FNL=1;render()},()=>{});db.doc('config/geral').onSnapshot(x=>{CFG=x.exists?JSON.parse(JSON.stringify(x.data())):{meta:0};ready|=2;render()},()=>{});
 })();
 </script>
+<script src="js/rentabilidade.js"></script>
 <style>#bot{position:fixed;right:14px;bottom:70px;z-index:8;width:48px;height:48px;border-radius:50%;border:0;background:var(--pri);color:var(--prit);font-size:24px;box-shadow:0 4px 14px #0005;cursor:pointer;padding:0}#bot[hidden],#botp[hidden]{display:none}#botp{position:fixed;right:14px;bottom:128px;z-index:8;width:min(340px,calc(100vw - 28px));background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px;box-shadow:0 8px 30px #0006}#botp textarea{width:100%;min-height:58px;margin:6px 0;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}#botans{white-space:pre-wrap;font-size:14px;max-height:220px;overflow:auto;margin-top:8px}</style>
 <button id='bot' title='Ajuda do sistema' hidden>🤖</button>
 <div id='botp' hidden><b>Ajuda do sistema</b><div class='sub'>Pergunte como usar esta aba. A resposta é da IA: confira antes de agir.</div><textarea id='botq' placeholder='Ex.: como cadastro uma venda?'></textarea><button id='botgo'>Perguntar</button><div id='botans'></div></div>
