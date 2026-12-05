@@ -52,6 +52,7 @@ a.b.sm,.sm{padding:7px 11px;font-size:13px}
 @keyframes grow{from{transform:scaleY(0)}}@keyframes fill{from{width:0}}@keyframes pulse{50%{transform:scale(1.25) rotate(-8deg)}}
 .tro{display:inline-block;animation:pulse 1.6s infinite}
 body{padding-bottom:20px}.w{max-width:920px}
+.dashboard-chart{padding:14px 12px}.dashboard-chart svg{display:block;max-height:300px}.dashboard-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboard-kpis>.c{margin-bottom:0;min-width:0}.dashboard-chart .sub{line-height:1.5}@media(max-width:650px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-chart .row{align-items:flex-start;flex-direction:column;gap:3px}}
 #sb{position:fixed;top:0;left:0;bottom:0;width:230px;background:#020780;color:#fff;display:flex;flex-direction:column;padding:14px 10px;padding-top:calc(14px + env(safe-area-inset-top,0px));z-index:6;overflow:auto;transition:transform .25s;border-right:4px solid #fd7004}
 #sb .lg{width:100%;border-radius:10px;margin-bottom:14px}
 #nav button{display:block;width:100%;text-align:left;background:transparent;color:#dfe3ff;border-radius:9px;padding:12px 14px;margin-bottom:2px}
@@ -147,7 +148,7 @@ function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosLi
  const A=$('#app');
  if(tab==='painel'){const o=open_(),atr=o.filter(x=>x.e.dias>0),hj=o.filter(x=>x.e.dias===0);
   const emp=loans.filter(ativo).reduce((t,l)=>t+(l.novo??l.valor),0),rec=loans.filter(own).reduce((t,l)=>t+l.parcelas.reduce((a,p)=>a+(p.pago?p.pago.valor:0),0),0);
-  A.innerHTML=`${painelVisual()}${dash()}<h2>Resumo (toque para abrir)</h2><div class='g'>
+  A.innerHTML=`${painelVisual()}<h2>Resumo (toque para abrir)</h2><div class='g'>
   <div class='c' data-a='dt' data-m='emp'><div class='k'>Total emprestado ›</div><div class='v'>${fmt(emp)}</div></div>
   <div class='c' data-a='dt' data-m='rec'><div class='k'>A receber ›</div><div class='v'>${fmt(o.reduce((t,x)=>t+x.p.valor,0))}</div></div>
   <div class='c' data-a='dt' data-m='rcb'><div class='k'>Recebido ›</div><div class='v ok'>${fmt(rec)}</div></div>
@@ -949,7 +950,7 @@ function painelVisual(){const isY=pV==='a',MS=isY?Array.from({length:12},(_,i)=>
  prodIn=prodAll().filter(l=>ativo(l)&&inP((l.criado||'').slice(0,10))),prodV=prodIn.reduce((a,l)=>a+(l.novo??l.valor),0),
  vTot=paid.reduce((a,v)=>a+v.valor,0),com=paid.reduce((a,v)=>a+vcom(v),0),
  dsp=MS.reduce((a,[y,m])=>a+dkpi(ymk(y,m)).t,0),rec=MS.reduce((a,[y,m])=>a+recMes(ymk(y,m),jurosMap()).tot,0),res=dre(MS).ll,
- series=(isY?Array.from({length:12},(_,i)=>i+1):[pM]).map(m=>{const k=ymk(pY,m),a=VD.filter(v=>v.status==='Pago'&&!cidOf(v.produto)&&vDt(v).slice(0,7)===k).reduce((t,v)=>t+v.valor,0),b=prodAll().filter(l=>ativo(l)&&(l.criado||'').slice(0,7)===k).reduce((t,l)=>t+(l.novo??l.valor),0);return{m:MN[m-1],a,b}}),
+ series=Array.from({length:12},(_,i)=>i+1).map(m=>{const k=ymk(pY,m),a=VD.filter(v=>v.status==='Pago'&&!cidOf(v.produto)&&vDt(v).slice(0,7)===k).reduce((t,v)=>t+v.valor,0),b=prodAll().filter(l=>ativo(l)&&(l.criado||'').slice(0,7)===k).reduce((t,l)=>t+(l.novo??l.valor),0);return{m:MN[m-1],a,b}}),
  grp=(()=>{const M={};paid.forEach(v=>{const g=grpOf(mdOf(prodNorm(v.produto)||v.produto))||'Outros';M[g]=(M[g]||0)+v.valor});return Object.entries(M).map(([k,v])=>({k,label:k,v})).sort((a,b)=>b.v-a.v)})(),
  pro=(()=>{const M={};paid.forEach(v=>{const k=v.promotora||'(sem promotora)';M[k]=(M[k]||0)+v.valor});return Object.entries(M).map(([k,v])=>({k,label:k,v})).sort((a,b)=>b.v-a.v)})(),
  bnk=(()=>{const M={};paid.forEach(v=>{const k=v.banco||'(sem banco)';M[k]=(M[k]||0)+v.valor});return Object.entries(M).map(([k,v])=>({k,label:k,v})).sort((a,b)=>b.v-a.v)})(),
@@ -957,10 +958,11 @@ function painelVisual(){const isY=pV==='a',MS=isY?Array.from({length:12},(_,i)=>
  per=isY?String(pY):MN[pM-1]+'/'+pY,ys=[...new Set([+hoje().slice(0,4),pY,pY-1])].sort();
  const kp=(t,v,s,c,d)=>`<div class='c' style='border-top:3px solid ${c||'#fd7004'}'><div class='k'>${t}</div><div class='v' ${d!==undefined?`data-cu='${d}'`:''}>${v}</div>${s?`<div class='sub'>${s}</div>`:''}</div>`;
  return `<div class='row' style='margin-top:4px'><h2 style='margin:0'>Painel de vendas · ${per}</h2><div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'><div class='bt' style='margin:0'><button class='sm ${pV==='m'?'':'s'}' data-a='pv' data-k='m'>Mês</button><button class='sm ${pV==='a'?'':'s'}' data-a='pv' data-k='a'>Ano</button></div><select id='pm_y'>${ys.map(y=>`<option ${y===pY?'selected':''}>${y}</option>`).join('')}</select>${isY?'':`<select id='pm_m'>${MN.map((n,i)=>`<option value='${i+1}' ${i+1===pM?'selected':''}>${n}</option>`).join('')}</select>`}</div></div>
- <div class='g' style='margin-top:10px'>${kp('Vendas pagas',String(paid.length),S.length-paid.length?(S.length-paid.length)+' em andamento ou canceladas':'no período')}${kp('Valor vendido',fmt(vTot),'valor pago ao cliente',"#fd7004",vTot)}${kp('Comissão estimada',fmt(com),'pela tabela de comissão','#2fb594',com)}${kp('Produção (contratos e vendas)',fmt(prodV),prodIn.length+' contrato(s)','#020780',prodV)}${kp('Recebido (banco próprio)',fmt(rec),'parcelas e encargos','#2fb594',rec)}${kp('Resultado estimado',fmt(res),'despesas: '+fmt(dsp),res>=0?'#2fb594':'#e5433a',res)}</div>
+ <div class='c dashboard-chart' style='margin-top:10px'><div class='row'><b>📈 Evolução de vendas e produção · ${pY}</b><span class='sub'>Comparativo mensal com ano anterior</span></div><div style='margin-top:10px'>${barsPainel(series)}</div></div>
+ <div class='g dashboard-kpis' style='margin-top:10px'>${kp('Vendas pagas',String(paid.length),S.length-paid.length?(S.length-paid.length)+' em andamento ou canceladas':'no período')}${kp('Valor vendido',fmt(vTot),'valor pago ao cliente',"#fd7004",vTot)}${kp('Comissão estimada',fmt(com),'pela tabela de comissão','#2fb594',com)}${kp('Produção (contratos e vendas)',fmt(prodV),prodIn.length+' contrato(s)','#020780',prodV)}${kp('Recebido (banco próprio)',fmt(rec),'parcelas e encargos','#2fb594',rec)}${kp('Resultado estimado',fmt(res),'despesas: '+fmt(dsp),res>=0?'#2fb594':'#e5433a',res)}</div>
  ${mv?`<div class='c' style='margin-top:10px'><div class='row'><b>Meta de produção de ${per}</b><span class='tag ${pct>=100?'ok':pct>=70?'soon':'late'}'>${pct.toFixed(0)}%</span></div>${bar(Math.min(100,pct))}<div class='sub'>${fmt(prodV)} de ${fmt(mv)} · falta ${fmt(Math.max(0,mv-prodV))}</div></div>`:''}
- <div class='c' style='margin-top:10px'><div class='k' style='margin-bottom:6px'>${isY?'Vendas e produção por mês · '+pY:'Dia a dia do mês não é mostrado aqui: veja Gestão → Ritmo diário'}</div>${isY?barsPainel(series):`<div class='sub'>Use a visão Ano para ver o gráfico mês a mês.</div>`}</div>
- <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;margin-top:10px'>
+ 
+ <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-top:10px'>
  <div class='c'><div class='k' style='margin-bottom:8px'>Por modalidade</div>${donut(grp,'vgo')}</div>
  <div class='c'><div class='k' style='margin-bottom:8px'>Por promotora · toque para abrir</div>${donut(pro,'vpromo')}</div>
  <div class='c'><div class='k' style='margin-bottom:8px'>Por banco</div>${donut(bnk,'vgo')}</div></div>
