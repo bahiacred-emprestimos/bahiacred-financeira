@@ -143,55 +143,164 @@ function EC_(){return `<div class='bt' style='margin-bottom:8px'>${tabs().some(t
 function greet(){const e=$('#hi');if(!e)return;if(!SES||!me){e.innerHTML='';return}const d=new Date();e.innerHTML='Seja bem-vindo, <b>'+esc(me.nome||'Agente')+'</b><br>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 setInterval(greet,30000);
 window.BC_CREFAZ={};
-window.BC_CREFAZ.init=async function(){
- const host=document.getElementById('cr_host'),msg=document.getElementById('cr_msg');
- if(!host||!db)return;
- try{
-  const ses=await db.session(); if(!ses||!ses.access_token)throw new Error('Sessão BahiaCred expirada. Entre novamente.');
-  const ref=db.doc('config/crefaz_bridge'); const snap=await ref.get(); const cfg=snap.exists?snap.data():{};
-  const admin=rl()==='admin';
-  const base=String(cfg.url||'').trim().replace(/\/$/,'');
-  if(admin){
-   const u=document.getElementById('cr_url'),save=document.getElementById('cr_save'),user=document.getElementById('cr_user'),pass=document.getElementById('cr_pass'),credSave=document.getElementById('cr_cred_save'),login=document.getElementById('cr_login');
-   if(u)u.value=base;
-   if(save)save.onclick=async()=>{const v=u.value.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(v)){msg.textContent='Informe o endereço HTTPS do serviço central.';return}await ref.set({url:v,updatedAt:new Date().toISOString()});msg.textContent='Endereço salvo. O módulo será conectado.';window.BC_CREFAZ.init()};
-   if(credSave)credSave.onclick=async()=>{
-    if(!base){msg.textContent='Configure primeiro o endereço do serviço central.';return}
-    if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz para salvar.';return}
-    credSave.disabled=true;msg.textContent='Salvando o acesso com proteção do Windows…';
-    try{const r=await fetch(base+'/api/credentials',{method:'POST',headers:{Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:JSON.stringify({username:user.value.trim(),password:pass.value})});
-     const d=await r.json();if(!r.ok)throw new Error(d.error||'Não foi possível salvar o acesso.');
-     pass.value='';msg.textContent=d.message||'Acesso salvo com proteção do Windows.';
-    }catch(e){msg.textContent=e.message}finally{credSave.disabled=false}
-   };
-   if(login)login.onclick=async()=>{
-    if(!base){msg.textContent='Configure primeiro o endereço do serviço central.';return}
-    if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz.';return}
-    login.disabled=true;msg.textContent='Enviando credenciais diretamente à sessão central…';
-    try{const r=await fetch(base+'/api/login',{method:'POST',headers:{Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:JSON.stringify({username:user.value.trim(),password:pass.value})});
-     const d=await r.json();if(!r.ok)throw new Error(d.error||'Não foi possível autenticar no Crefaz.');
-     pass.value='';msg.textContent=d.message||'Solicitação enviada. Confira a tela Crefaz abaixo.';host.src=base+'/#token='+encodeURIComponent(ses.access_token);
-    }catch(e){msg.textContent=e.message}finally{login.disabled=false}
-   };
-  }
-  if(!base){msg.textContent=admin?'Cadastre o endereço HTTPS do serviço central para conectar a sessão Crefaz.':'O administrador ainda não configurou a sessão central Crefaz.';return}
-  host.src=base+'/#token='+encodeURIComponent(ses.access_token);
-  msg.textContent='Conectando à sessão compartilhada Crefaz…';
- }catch(e){msg.textContent=e.message||'Não foi possível conectar ao módulo Crefaz.'}
+(function(){
+const CIAS=[['Coelba (BA)',2400,'neo'],['Celpe (PE)',2400,'neo'],['Cosern (RN)',2400,'neo'],['Elektro (SP/MS)',2400,'neo'],['CPFL Paulista (SP)',4000,'cpfl'],['CPFL Piratininga (SP)',4000,'cpfl'],['CPFL Santa Cruz (MG/PR/SP)',4000,'cpfl'],['RGE (RS)',4000,'cpfl'],['Enel SP',2500,'enel'],['Enel RJ',2700,'enel'],['Enel CE',2200,'enel']];
+const PRAZOS=[8,12,15,16,18,20,22,24];
+const MSG='Olá, {nome}! Para seguir com o seu crédito na conta de luz pela Crefaz, me envie por aqui:\n1) RG ou CNH, frente e verso, bem legível\n2) A conta de energia completa e atualizada (até 60 dias), a página inteira\n3) Seu e-mail\n4) Os dados de uma conta bancária em seu nome\n5) Duas referências com nome e telefone\n\nA proposta é pré-aprovada e sujeita à análise de crédito da Crefaz. A assinatura e a selfie são feitas pelo link que chega por SMS. A BahiaCred não cobra nenhuma taxa para liberar o crédito.';
+const n_=v=>{v=String(v??'').replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)||0};
+const st=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('bc-cz-'+k)||'null');localStorage.setItem('bc-cz-'+k,JSON.stringify(v))}catch(e){return null}};
+let BASE='',TOKEN='',ONLINE=null;
+
+window.BC_CREFAZ.html=function(admin){
+ const L=(typeof VDA!=='undefined'?VDA:[]).filter(v=>!v.excl&&/crefaz|energia/i.test([v.promotora,v.banco,v.produto].join(' '))).sort((a,b)=>String(b.data||b.criado||'').localeCompare(String(a.data||a.criado||'')));
+ const cnt={};L.forEach(v=>{const k=v.statusProp||v.status||'Sem status';cnt[k]=(cnt[k]||0)+1});
+ const pre=st('pre')||{};
+ return `<style>
+ .czh{background:linear-gradient(135deg,var(--pri),#2a2fb8);color:#fff;border-radius:16px;padding:18px 20px;display:flex;gap:12px 18px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+ .czh h2{color:#fff;margin:0;font-size:22px}.czh p{margin:4px 0 0;opacity:.85;font-size:14px}
+ .czp{margin-left:auto;font-size:13px;font-weight:700;border-radius:99px;padding:6px 12px;background:#ffffff26;white-space:nowrap}
+ .czp.on{background:#1f8a4c}.czp.off{background:#c0392b}
+ .cza{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+ .cza a,.cza button{display:block;text-align:left;text-decoration:none;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:14px;min-height:84px;font:inherit;cursor:pointer}
+ .cza a:hover,.cza button:hover{border-color:var(--acc)}.cza b{display:block;font-size:15px;margin-bottom:4px}.cza span{font-size:13px;color:var(--mut)}
+ .czf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}.czf label{margin-top:0}
+ .czr{border-radius:12px;padding:12px 14px;margin-top:10px;border:1px solid var(--bd)}
+ .czr.ok{background:#1f8a4c14;border-color:#1f8a4c66}.czr.no{background:#c0392b12;border-color:#c0392b66}
+ .czr h3{margin:0 0 6px;font-size:17px}.czr ul{margin:6px 0 0;padding-left:18px}.czr li{margin-bottom:3px}
+ .czl{list-style:none;padding:0;margin:0}.czl li{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;gap:8px}
+ .czl li::before{content:'☐';color:var(--acc)}
+ .czv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--bd);font-size:14px}
+ @media(max-width:760px){.cza{grid-template-columns:1fr}.czf{grid-template-columns:1fr 1fr}}
+ </style>
+ <div class="czh"><div><h2>Crefaz · Crédito na conta de luz</h2><p>Titular da conta de energia de companhia conveniada · R$ 400 até R$ 4.000 · 8 a 24 meses · contratação 100% digital</p></div><span class="czp" id="cz_pill">Sessão da loja: verificando…</span></div>
+ <div class="cza">
+  <a href="https://crefazon.com.br/login" target="_blank" rel="noopener"><b>🌐 Abrir o CrefazOn</b><span>Portal da Crefaz em outra aba, com o seu próprio usuário.</span></a>
+  <button type="button" id="cz_go_pre"><b>🧮 Pré-análise</b><span>Confira se o cliente passa antes de digitar.</span></button>
+  <button type="button" id="cz_go_ses"><b>🖥 Sessão da loja</b><span id="cz_ses_sub">Tela do Crefaz aberta no computador da loja.</span></button>
+ </div>
+
+ <h2 id="cz_pre">Pré-análise do cliente</h2>
+ <div class="c">
+  <div class="czf">
+   <div><label>Companhia de energia</label><select id="cz_cia">${CIAS.map(c=>`<option ${pre.cia===c[0]?'selected':''}>${c[0]}</option>`).join('')}</select></div>
+   <div><label>Idade</label><input id="cz_idade" inputmode="numeric" value="${esc(pre.idade||'')}" placeholder="ex.: 45"></div>
+   <div><label>Valor desejado (R$)</label><input id="cz_valor" inputmode="decimal" value="${esc(pre.valor||'')}" placeholder="ex.: 2.000"></div>
+   <div><label>Classe da unidade (na fatura)</label><select id="cz_classe">${['Residencial','Rural','Comercial','Industrial','Outras atividades'].map(x=>`<option ${pre.classe===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><label>Faturas em atraso</label><select id="cz_natr">${['0','1','2','3 ou mais'].map(x=>`<option ${pre.natr===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><label>Dias de atraso da mais antiga</label><input id="cz_dias" inputmode="numeric" value="${esc(pre.dias||'')}" placeholder="0"></div>
+   <div><label>Tarifa social?</label><select id="cz_ts">${['Não','Sim'].map(x=>`<option ${pre.ts===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><label>Valor da fatura (R$)</label><input id="cz_fat" inputmode="decimal" value="${esc(pre.fat||'')}" placeholder="ex.: 150"></div>
+  </div>
+  <div id="cz_res"></div>
+  <div class="bt"><button class="s sm" id="cz_clear">Limpar</button></div>
+ </div>
+
+ <h2>Documentos e mensagem para o cliente</h2>
+ <div class="c">
+  <div class="g">
+   <div><b>Para finalizar a proposta</b><ul class="czl" style="margin-top:6px">
+    <li>RG, CNH ou CTPS digital válidos, frente e verso legíveis</li>
+    <li>Conta de energia nominal, original e atualizada (até 60 dias), página inteira</li>
+    <li>E-mail válido</li>
+    <li>Conta bancária em nome do cliente (TED)</li>
+    <li>Duas referências com nome e telefone</li>
+    <li>Assinatura e selfie pelo link que chega por SMS</li></ul></div>
+   <div><label>Nome do cliente</label><input id="cz_nome" placeholder="Primeiro nome"><label>Mensagem</label><textarea id="cz_msg" style="width:100%;min-height:150px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit"></textarea>
+    <div class="bt"><button class="sm" id="cz_copy">Copiar mensagem</button><button class="s sm" id="cz_msgreset">Texto padrão</button></div>
+    <div class="sub">Envie pelo canal da BahiaCred na Storm.</div></div>
+  </div>
+ </div>
+
+ <h2>Propostas Crefaz (${L.length})</h2>
+ <div class="c">${L.length?`<div class="bt" style="margin:0 0 8px">${Object.entries(cnt).map(([k,n])=>`<span class="tag">${esc(k)}: ${n}</span>`).join('')}</div>`+L.slice(0,20).map(v=>`<div class="czv"><span><b>${esc(v.cliente||v.ade||'Cliente')}</b><br><span class="sub">${esc([v.ade?'prop. '+v.ade:'',v.agenteNome||v.vendedorTxt||'',(v.data||v.criado)?br(String(v.data||v.criado).slice(0,10)):''].filter(Boolean).join(' · '))}</span></span><span style="text-align:right;white-space:nowrap"><b>${fmt(v.valor)}</b><br><span class="tag">${esc(v.statusProp||v.status||'—')}</span></span></div>`).join(''):`<div class="sub">Nenhuma venda Crefaz lançada ainda. As propostas aparecem aqui quando entram na aba Vendas.</div>`}</div>
+
+ <h2 id="cz_ses">Sessão da loja (tela compartilhada)</h2>
+ <div class="c">
+  <div id="cr_msg" class="sub">Verificando a sessão…</div>
+  <div class="bt"><button class="sm" id="cz_show" disabled>Mostrar a tela aqui</button><button class="s sm" id="cz_win" disabled>Abrir em janela própria</button><button class="s sm" id="cz_check">Verificar de novo</button></div>
+  <iframe id="cr_host" title="Sessão Crefaz da loja" hidden style="width:100%;height:78vh;min-height:560px;border:1px solid var(--bd);border-radius:10px;background:#fff;margin-top:10px"></iframe>
+  <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Por que às vezes não conecta?</summary><div class="sub" style="margin-top:6px">A sessão roda no computador da loja pelo programa <b>crefaz-bridge/start.ps1</b>. Ele precisa estar aberto, com as duas janelas (Node e túnel). Cada vez que o programa reinicia, o endereço <b>trycloudflare.com</b> muda: o administrador copia o novo endereço e salva aqui embaixo. Todos veem a mesma tela e as ações entram em fila: combine para uma pessoa operar por vez. CAPTCHA e validações continuam sendo feitos por uma pessoa.</div></details>
+  ${admin?`<details style="margin-top:10px" ${st('cfgopen')?'open':''} id="cz_cfg"><summary style="cursor:pointer;font-weight:700">⚙ Configuração da sessão (administrador)</summary>
+   <label>Endereço do serviço central</label><div class="bt" style="margin-top:0"><input id="cr_url" type="url" placeholder="https://xxxx.trycloudflare.com" style="flex:1;min-width:220px"><button class="sm" id="cr_save">Salvar endereço</button></div>
+   <div class="r2" style="margin-top:8px"><div><label>Usuário Crefaz</label><input id="cr_user" autocomplete="off"></div><div><label>Senha Crefaz</label><input id="cr_pass" type="password" autocomplete="new-password"></div></div>
+   <div class="bt"><button class="s sm" id="cr_cred_save">Salvar acesso no computador da loja</button><button class="sm" id="cr_login">Entrar na sessão</button></div>
+   <div class="sub">O acesso fica guardado criptografado pelo Windows no computador da loja; não vai para o banco da BahiaCred.</div></details>`:''}
+ </div>`;
 };
+
+function avaliar(){
+ const $$=id=>document.getElementById(id);if(!$$('cz_res'))return;
+ const v={cia:$$('cz_cia').value,idade:$$('cz_idade').value,valor:$$('cz_valor').value,classe:$$('cz_classe').value,natr:$$('cz_natr').value,dias:$$('cz_dias').value,ts:$$('cz_ts').value,fat:$$('cz_fat').value};st('pre',v);
+ const c=CIAS.find(x=>x[0]===v.cia)||CIAS[0],idade=n_(v.idade),valor=n_(v.valor),dias=n_(v.dias),fat=n_(v.fat),nA=v.natr==='3 ou mais'?3:+v.natr;
+ const no=[],at=[];
+ if(v.idade&&(idade<21||idade>=85))no.push('Idade fora da regra: de 21 a 84 anos e 11 meses.');
+ if(v.classe!=='Residencial')no.push(`Classe ${v.classe} não é liberada: só unidade residencial.`);
+ if(nA>=3)no.push('Mais de 2 faturas em atraso.');
+ if(c[2]==='enel'){if(nA>0&&dias>35)no.push('Enel aceita fatura com no máximo 35 dias de atraso.');if(nA>0)at.push('Enel não tem Luz em Dia: o atraso não é quitado pela operação.')}
+ else if(nA>0&&nA<3){const lim=c[2]==='cpfl'?2:30;if(dias>lim)at.push(`Atraso acima de ${lim} dias na ${c[0]}: entra no Luz em Dia (até 2 faturas e o atraso não pode passar de 50% do valor da operação).`)}
+ if(v.ts==='Sim'){if(v.fat&&fat<=80)no.push('Tarifa social só com fatura acima de R$ 80.');at.push('Tarifa social: a fatura não pode ter parcelamento.')}
+ if(v.valor&&valor<400)no.push('Valor mínimo da operação: R$ 400.');
+ if(valor>c[1])at.push(`Valor acima do máximo da ${c[0]}: o crédito vai até ${fmt(c[1])}.`);
+ if(c[2]==='cpfl')at.push('CPFL/RGE: a parcela não pode passar do coeficiente 2,3.');
+ const ok=!no.length,teto=Math.min(c[1],valor>0?Math.max(valor,400):c[1]);
+ $$('cz_res').innerHTML=`<div class="czr ${ok?'ok':'no'}"><h3>${ok?'✅ Pode seguir para a simulação':'⛔ Não passa na Crefaz'}</h3>
+  <div>${ok?`Crédito até <b>${fmt(c[1])}</b> na ${esc(c[0])}${valor>0?` · pedido: <b>${fmt(Math.min(valor,c[1]))}</b>`:''} · prazos ${PRAZOS.join(', ')} meses.`:'Motivo:'}</div>
+  ${no.length?`<ul>${no.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+  ${at.length?`<div style="margin-top:6px"><b>Atenção</b><ul>${at.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  <div class="sub" style="margin-top:8px">No CrefazOn: em Classificação marque sempre <b>Outros</b>; sem data de leitura na fatura, use a data de hoje. Um contrato por CPF, com consulta ao SPC. Não atende quem não sabe ler e assinar.${ok?'':' Sem Crefaz, veja outras opções para o cliente; não mande para o atendimento só por isso.'}</div></div>`;
+}
+
+async function check(){
+ const pill=document.getElementById('cz_pill'),msg=document.getElementById('cr_msg'),sub=document.getElementById('cz_ses_sub'),sh=document.getElementById('cz_show'),wn=document.getElementById('cz_win');if(!pill)return;
+ const set=(cls,txt,m)=>{pill.className='czp '+cls;pill.textContent='Sessão da loja: '+txt;if(sub)sub.textContent=m;if(msg)msg.textContent=m;if(sh)sh.disabled=cls!=='on';if(wn)wn.disabled=cls!=='on'};
+ if(!BASE){set('off','não configurada',rl()==='admin'?'Cole o endereço do serviço central na configuração abaixo.':'O administrador ainda não configurou a sessão da loja. Use o CrefazOn com o seu usuário.');ONLINE=false;return}
+ set('','verificando…','Verificando a sessão…');
+ try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);const r=await fetch(BASE+'/health',{cache:'no-store',signal:ctl.signal});clearTimeout(t);
+  if(!r.ok)throw 0;ONLINE=true;set('on','online','Sessão da loja online. Abra a tela aqui ou em janela própria.')}
+ catch(e){ONLINE=false;set('off','desligada','A sessão da loja não respondeu. Confira se o programa está aberto no computador da loja e se o endereço salvo é o atual. Enquanto isso, use o CrefazOn com o seu usuário.')}
+}
+
+window.BC_CREFAZ.init=async function(){
+ const $$=id=>document.getElementById(id),msg=$$('cr_msg');
+ if(!$$('cz_res'))return;
+ ['cz_cia','cz_idade','cz_valor','cz_classe','cz_natr','cz_dias','cz_ts','cz_fat'].forEach(id=>{const e=$$(id);e.oninput=avaliar;e.onchange=avaliar});
+ $$('cz_clear').onclick=()=>{['cz_idade','cz_valor','cz_dias','cz_fat'].forEach(id=>$$(id).value='');$$('cz_classe').value='Residencial';$$('cz_natr').value='0';$$('cz_ts').value='Não';avaliar()};
+ avaliar();
+ const m=$$('cz_msg'),nm=$$('cz_nome'),base=st('msg')||MSG;m.value=base;m.oninput=()=>st('msg',m.value);
+ $$('cz_msgreset').onclick=()=>{m.value=MSG;st('msg',MSG)};
+ $$('cz_copy').onclick=async e=>{const t=m.value.replace(/\{nome\}/g,(nm.value.trim().split(/\s+/)[0])||'tudo bem');try{await navigator.clipboard.writeText(t);e.target.textContent='Copiada ✓'}catch(x){e.target.textContent='Selecione e copie'}setTimeout(()=>e.target.textContent='Copiar mensagem',1600)};
+ $$('cz_go_pre').onclick=()=>$$('cz_pre').scrollIntoView({behavior:'smooth'});
+ $$('cz_go_ses').onclick=()=>$$('cz_ses').scrollIntoView({behavior:'smooth'});
+ $$('cz_check').onclick=check;
+ try{
+  if(!db)throw new Error('Banco não conectado.');
+  const ses=await db.session();if(!ses||!ses.access_token)throw new Error('Sessão BahiaCred expirada. Entre novamente.');TOKEN=ses.access_token;
+  const ref=db.doc('config/crefaz_bridge'),snap=await ref.get(),cfg=snap.exists?snap.data():{};
+  BASE=String(cfg.url||'').trim().replace(/\/$/,'');
+  const url=()=>BASE+'/#token='+encodeURIComponent(TOKEN);
+  $$('cz_show').onclick=()=>{const h=$$('cr_host');if(h.hidden){h.src=url();h.hidden=false;$$('cz_show').textContent='Esconder a tela'}else{h.hidden=true;h.src='about:blank';$$('cz_show').textContent='Mostrar a tela aqui'}};
+  $$('cz_win').onclick=()=>{const w=window.open(url(),'bahiacred_crefaz');if(!w&&msg)msg.textContent='O navegador bloqueou a janela. Libere pop-ups para o sistema.'};
+  if(rl()==='admin'&&$$('cr_url')){
+   const u=$$('cr_url'),user=$$('cr_user'),pass=$$('cr_pass');u.value=BASE;
+   const cf=$$('cz_cfg');if(cf)cf.ontoggle=()=>st('cfgopen',cf.open);
+   $$('cr_save').onclick=async()=>{const v=u.value.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(v)){msg.textContent='Informe o endereço HTTPS do serviço central.';return}await ref.set({url:v,updatedAt:new Date().toISOString()});BASE=v;msg.textContent='Endereço salvo.';check()};
+   const post=async(path,btn,ok)=>{if(!BASE){msg.textContent='Salve primeiro o endereço do serviço central.';return}if(!user.value.trim()||!pass.value){msg.textContent='Informe o usuário e a senha Crefaz.';return}
+    btn.disabled=true;msg.textContent='Enviando ao computador da loja…';
+    try{const r=await fetch(BASE+path,{method:'POST',headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},body:JSON.stringify({username:user.value.trim(),password:pass.value})});let d={};try{d=await r.json()}catch(_){}
+     if(!r.ok)throw new Error(d.error||'Não foi possível concluir.');pass.value='';msg.textContent=d.message||ok;if(path==='/api/login'&&$$('cr_host').hidden)$$('cz_show').click()}
+    catch(e){msg.textContent=(e.message==='Failed to fetch'?'A sessão da loja não respondeu. ':'')+(e.message||'Falha.')}finally{btn.disabled=false}};
+   $$('cr_cred_save').onclick=e=>post('/api/credentials',e.currentTarget,'Acesso salvo no computador da loja.');
+   $$('cr_login').onclick=e=>post('/api/login',e.currentTarget,'Dados enviados. Confira a tela.');
+  }
+  await check();
+ }catch(e){if(msg)msg.textContent=e.message||'Não foi possível preparar a sessão da loja.';const p=$$('cz_pill');if(p){p.className='czp off';p.textContent='Sessão da loja: indisponível'}}
+};
+})();
 function render(){greet();if(!gate())return;setTimeout(czInit,0);BANCOS=bancosList();if(adm&&!MIG&&(FN.orc||FN.cr||FN.caixa0||FN.dcl||FN.fin_g)){MIG=1;migrateFin()}setTimeout(cu,0);if(!tabs().some(t=>t[0]===tab))tab=tabs()[0][0];
  $('#nav').innerHTML=tabs().filter(([k])=>k!=='cli').map(([k,t])=>`<button class="${tab===k||(k==='emp'&&tab==='cli')?'on':''}" data-a="tab" data-k="${k}">${t}</button>`).join('');
  const A=$('#app');
  if(tab==='crefaz'){
-  const admin=rl()==='admin';
-  A.innerHTML=`<div class="row"><h2 style="margin:0">Crefaz integrado</h2><span class="tag soon">Sessão central compartilhada</span></div>
-  ${admin?`<div class="c"><b>Gestão do acesso Crefaz</b><p class="sub">Configure o endereço HTTPS do computador que mantém a sessão central. O botão “Salvar acesso” guarda as credenciais criptografadas pelo Windows no computador que executa a sessão central; elas não são gravadas no banco da BahiaCred.</p>
-  <label>Endereço do serviço central</label><input id="cr_url" type="url" placeholder="https://seu-tunel.trycloudflare.com">
-  <div class="bt"><button id="cr_save">Salvar endereço</button></div>
-  <div class="r2"><div><label>Usuário Crefaz</label><input id="cr_user" autocomplete="off"></div><div><label>Senha Crefaz</label><input id="cr_pass" type="password" autocomplete="new-password"></div></div>
-  <div class="bt"><button id="cr_cred_save" class="s">Salvar acesso no sistema</button><button id="cr_login">Entrar na sessão central</button></div></div>`:''}
-  <div class="c"><div id="cr_msg" class="sub">Preparando módulo…</div><iframe id="cr_host" title="Sessão Crefaz compartilhada" style="width:100%;height:78vh;min-height:620px;border:1px solid var(--bd);border-radius:10px;background:#fff" allow="clipboard-read; clipboard-write"></iframe></div>
-  <p class="sub">Todos os colaboradores autorizados visualizam a mesma sessão. As ações são enfileiradas; evitem operar simultaneamente. CAPTCHA e autenticações adicionais continuam sendo resolvidos normalmente, sem bypass.</p>`;
+  A.innerHTML=window.BC_CREFAZ.html(rl()==='admin');
   setTimeout(()=>window.BC_CREFAZ.init(),0);
   return;
  }
