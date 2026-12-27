@@ -49,7 +49,7 @@ function openTaskForm(c){
   if(!title||!dueDate||!assigned){$('task-form-state').textContent='Informe a atividade, a data e o responsável pelo retorno.';return}
   var btn=$('new-task-form').querySelector('[type=submit]');btn.disabled=true;$('task-form-state').textContent='Salvando…';taskBusy=true;
   try{
-   id='task_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),stamp=new Date().toISOString();
+   var id='task_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),stamp=new Date().toISOString();
    var item={id:id,clientId:c.id,title:title,dueDate:dueDate,description:description,status:'pending',assignedAgentId:assigned,createdBy:me.uid||null,createdAt:stamp,updatedAt:stamp};
    await window.bahiaDB.collection('crm_tasks').doc(id).set(item);
    host.hidden=true;host.innerHTML='';showState('Retorno agendado com sucesso.',false);
@@ -118,5 +118,5 @@ document.addEventListener('DOMContentLoaded',async function(){
   start();
  }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
 });
-window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop();if(typeof salesStop==='function')salesStop();if(typeof taskStop==='function')taskStop()});
+window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop();if(typeof salesStop==='function')salesStop();if(typeof taskStop==='function')taskStop();if(typeof agentStop==='function')agentStop()});
 })();
