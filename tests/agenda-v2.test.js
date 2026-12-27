@@ -39,3 +39,5 @@ test('migration define escopo por função e agente atribuído',()=>{
  assert.match(rls,/fn_funcao\(\) = 'agente'/);assert.match(rls,/assignedAgentId/);
 });
 test('JavaScript da agenda é sintaticamente válido',()=>{assert.doesNotThrow(()=>new vm.Script(js))});
+
+test('link da tarefa abre a ficha do cliente vinculado',()=>{assert.match(js,/clientes-v2\.html\?clientId=/);assert.match(js,/encodeURIComponent\(t\.clientId\)/);assert.match(js,/Abrir ficha/)});
