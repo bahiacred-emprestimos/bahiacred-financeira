@@ -45,7 +45,8 @@
       if (name === 'user') return {
         id: async function () { return me.uid; },
         isOwner: function () { return me.funcao === 'admin'; },
-        canEdit: function () { return ['admin', 'supervisao', 'agente'].indexOf(me.funcao) !== -1; },
+        canEdit: function () { return me.funcao === 'admin'; },
+        canManageClients: function () { return ['admin', 'supervisao', 'agente'].indexOf(me.funcao) !== -1; },
         role: me.funcao
       };
       if (name === 'downloads') return { save: function (o) { return saveBlob(o.filename, o.data); } };
