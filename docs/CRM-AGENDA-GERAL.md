@@ -12,7 +12,7 @@
 - Admin e supervisão consultam todas as tarefas.
 - Agente consulta e conclui apenas tarefas atribuídas ao próprio `agent_id`, conforme RLS.
 - Financeiro não acessa a agenda.
-- Depende da migration `20261226000001_crm_tasks_role_access.sql`, ainda não aplicada ao Supabase. Até sua aplicação, a interface informa indisponibilidade.
+- A política `crm tasks access by role` foi aplicada e confirmada no Supabase. O módulo de clientes agora permite que admin/supervisão atribuam a tarefa a um agente cadastrado.
 - A agenda não cria tarefas; o agendamento continua sendo feito na ficha do cliente.
 
 ## Segurança e publicação
