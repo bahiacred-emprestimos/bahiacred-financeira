@@ -126,3 +126,12 @@ test('tarefas usam coleção isolada, vínculo por cliente e controle de perfil'
   assert.match(js, /task-new/);
   assert.match(js, /client-tasks/);
 });
+
+test('tarefas permitem atribuição explícita a agente por admin e supervisão',()=>{
+  assert.match(js,/collection\('agents'\)/);
+  assert.match(js,/name="assignedAgentId"/);
+  assert.match(js,/assignedAgentId:assigned/);
+  assert.match(js,/var id='task_'/);
+  assert.match(js,/function taskAgentOptions\(\)/);
+  assert.match(js,/agentStop/);
+});
