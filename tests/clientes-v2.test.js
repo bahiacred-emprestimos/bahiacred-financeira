@@ -136,3 +136,12 @@ test('tarefas permitem atribuição explícita a agente por admin e supervisão'
   assert.match(js,/function taskAgentOptions\(\)/);
   assert.match(js,/agentStop/);
 });
+
+test('arquivamento exige permissão e confirmação, preservando o registro', () => {
+  assert.match(js, /function archiveClient\(c\)/);
+  assert.match(js, /window\.confirm\('Arquivar este cadastro\?/);
+  assert.match(js, /doc\(c\.id\)\.update\(\{crmArquivado:true/);
+  assert.match(js, /crmArquivado!==true/);
+  assert.match(js, /if\(!canManage\|\|clientBusy\|\|!c\|\|!c\.id\)return/);
+  assert.doesNotMatch(js, /doc\(c\.id\)\.delete\(\)/);
+});
