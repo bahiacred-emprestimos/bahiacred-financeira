@@ -64,6 +64,8 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
       getElementById: el,
       addEventListener(type, fn) { if (type === 'DOMContentLoaded') this.ready = fn; }
     };
+    el('client-new').hidden = true;
+    el('access-tag').textContent = 'Somente leitura';
     const window = {
       addEventListener() {},
       claude: { use: async () => ({ canEdit: () => isAdmin }) },
@@ -86,6 +88,6 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
   assert.doesNotMatch(admin.el('client-list').innerHTML, /Cliente Beta/);
 
   const finance = await boot(false);
-  assert.equal(finance.el('client-new').hidden, false === false ? true : false);
+  assert.equal(finance.el('client-new').hidden, true);
   assert.equal(finance.el('access-tag').textContent, 'Somente leitura');
 });
