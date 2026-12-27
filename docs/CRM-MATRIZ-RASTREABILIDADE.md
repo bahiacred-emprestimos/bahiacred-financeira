@@ -121,3 +121,66 @@ A autorização real deve ser aplicada no banco (RLS), não apenas escondendo me
 ## 9. Próxima etapa técnica
 
 Fechar o inventário tela/campo com leitura focada dos módulos de `app.html` e validar RLS. Depois disso, preparar um plano de migração incremental com tabelas de correspondência e consultas de reconciliação. Nenhuma alteração de schema, migração de dados, deploy, merge ou troca do sistema atual está autorizada por este documento.
+
+
+## 10. Anexo de auditoria do código-fonte (26/12/2026)
+
+### 10.1 Abas reais do aplicativo
+
+A lista `TABS` de `app.html` confirma 20 abas, com estes identificadores e rótulos:
+`painel` Painel; `crefaz` Crefaz; `crm` CRM; `lig` Ligações; `atend` Atendimento; `mail` Mailing; `aum27` Aumento INSS; `vendas` Vendas; `cobr` Cobranças; `emp` Empréstimos e clientes; `cli` Clientes; `rel` Relatório; `gestao` Gestão à Vista; `desp` Despesas; `fin` Financeiro; `cons` Consolidado; `aud` Auditoria; `val` Validação; `eq` Equipe; `conta` Minha conta.
+
+### 10.2 Coleções efetivamente carregadas pelo app
+
+No arranque de `app.html`, o aplicativo mantém subscriptions para:
+- Coleções: `clients`, `loans`, `agents`, `leads`, `metas`, `imports`, `atendimentos`, `vendas`, `snaps`, `desp`, `rcts`, `dividas`, `recs`, `registro`.
+- Documentos: `config/fin` e `config/geral`.
+- Há leitura pontual adicional de `config/crefaz_bridge`.
+
+A contagem atual de `public.docs` mostra registros apenas em:
+`agents` (2), `clients` (4), `config` (3), `imports` (11), `leads` (500), `metas` (1), `registro` (1), `vendas` (14), `wa_chats` (1), `wa_msgs` (2).
+Portanto, as coleções carregadas pelo app mas ausentes da contagem (`loans`, `atendimentos`, `snaps`, `desp`, `rcts`, `dividas`, `recs`) estão sem registros neste levantamento ou ainda não possuem registros persistidos. Não confundir ausência de registros com ausência de funcionalidade no código.
+
+### 10.3 Escritas e formatos de dados confirmados
+
+- `clients`: grava dados cadastrais, contato, CPF, nascimento, endereço e metadados de anexos no JSONB. Documentos binários ficam no Storage privado `anexos`.
+- `loans`: funções de salvar, renegociar e excluir empréstimos/parcelas; também há exportação CSV com dados de contratos e parcelas.
+- `agents`: cadastro, associação de usuário, comissão/meta e status do agente.
+- `leads`: prospecção, status, retorno e flag DNC.
+- `atendimentos`: notas, status e histórico de interações.
+- `vendas`: vendas, agente/promotora, comissão, status, parcelas e histórico de alterações.
+- `desp` e `recs`: despesas pontuais e recorrências; `rcts` e `dividas`: lançamentos auxiliares de recebimentos/dívidas; `snaps`: fechamento mensal; `metas`: metas comerciais.
+- `registro`: registro de eventos operacionais/auditoria do app.
+- `config/geral`: configuração de produtos/regras, comissões, bancos, campanhas, parâmetros e configuração Crefaz.
+- `config/fin`: orçamento, classificações, caixa, favorecidos, pagamentos e dados financeiros de apoio.
+
+A estrutura JSONB é flexível, mas não oferece validação relacional de campos nem integridade referencial automática. Os nomes acima são coleções/documentos da camada de compatibilidade, não tabelas relacionais independentes.
+
+### 10.4 WhatsApp: ponte separada do app principal
+
+O arquivo `whatsapp-bridge/index.js` confirma que a ponte Baileys:
+- recebe mensagens e grava `wa_msgs`;
+- atualiza o resumo em `wa_chats`;
+- consulta a fila `wa_out` e envia mensagens pendentes;
+- usa `SUPABASE_SERVICE_KEY` no servidor e autenticação local por QR.
+
+Na auditoria do arranque do app principal não foi identificada subscription para `wa_chats`, `wa_msgs` ou `wa_out`. Assim, a persistência da ponte está comprovada, mas a ligação de ponta a ponta com a aba Atendimento/CRM ainda não está comprovada. A ponte QR/Baileys continua não oficial e não deve ser tratada como integração definitiva de produção.
+
+### 10.5 Segurança: pontos a tratar antes de ampliar o acesso
+
+Consulta de metadados do Supabase confirmou seis policies em `public.docs` e duas em `public.profiles`; as policies existentes estão atribuídas ao papel PostgreSQL `PUBLIC` e dependem de predicados de função/perfil. Isso, isoladamente, não prova exposição de dados, mas requer testes de acesso com sessões anon, autenticada e cada perfil.
+
+Achados específicos:
+1. A policy de equipe permite acesso amplo às coleções `clients`, `leads`, `imports`, `vendas` e `atendimentos` para admin, financeiro e supervisão. O perfil agente não recebe essa policy.
+2. A policy de contratos restringe `loans` por função e, para agente, por `data->>'agentId'`. A consistência do campo `agentId` deve ser testada.
+3. As coleções `wa_chats`, `wa_msgs` e `wa_out` não aparecem nas seis policies consultadas de `public.docs`; o comportamento atual da ponte com service key e o acesso pelo cliente precisam de desenho específico.
+4. `public.profiles` tem leitura do próprio perfil/admin e gerenciamento por admin.
+5. O esquema relacional `novo` tem policies próprias por tabela. Há leituras gerais autenticadas em tabelas de catálogo e regras mais restritas para pessoas/propostas/dados bancários. Testar cenários reais por perfil antes de conectar telas.
+6. A função `public.fn_funcao()` e outras funções SECURITY DEFINER foram sinalizadas pelo advisor como executáveis por anon/PUBLIC. Rever privilégios EXECUTE e necessidade de cada função; não remover permissões sem testes de dependência.
+7. O código gera URLs assinadas de anexos com validade de 365 dias. Reduzir a validade e emitir links sob demanda é prioridade de segurança.
+
+**Bloqueio de implementação:** não criar quinto perfil, não abrir novas policies, não conectar telas a `novo` e não migrar dados até concluir testes de RLS por perfil, mapear a Edge Function `admin-users` e definir a relação única entre `public.profiles` e `novo.usuarios`.
+
+### 10.6 Próxima entrega técnica
+
+Produzir matriz de testes de autorização (anon, admin, financeiro, supervisão, agente e atendente) para cada coleção e tabela, incluindo leitura, criação, atualização e exclusão. Em seguida, propor correções mínimas com plano de reversão. A etapa permanece de auditoria/documentação: nenhum dado, policy, tabela, função ou deploy foi alterado.
