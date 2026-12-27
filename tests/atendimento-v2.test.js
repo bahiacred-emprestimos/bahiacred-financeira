@@ -13,7 +13,7 @@ test('central carrega autenticação antes do módulo',()=>{assert.ok(html.index
 test('interface contém caixa de entrada, conversa, mensagens e resposta',()=>{for(const id of ['conversation-list','message-list','message-form','message-text','chat-status','chat-filter'])assert.match(html,new RegExp('id="'+id+'"'))});
 test('módulo lê conversas e mensagens do canal existente',()=>{assert.match(js,/collection\('wa_chats'\)/);assert.match(js,/collection\('wa_msgs'\)/);assert.match(js,/collection\('wa_out'\)/)});
 test('envio usa fila da ponte e informa que depende da conexão',()=>{assert.match(js,/status:'pendente'/);assert.match(js,/createdBy:me\.uid/);assert.match(js,/entrega depende da ponte WhatsApp estar conectada/)});
-test('atendimento permite filtrar, atribuir, assumir e alterar status',()=>{assert.match(js,/chat-filter/);assert.match(js,/agenteId/);assert.match(js,/Assumir/);assert.match(js,/Aguardando cliente/);assert.match(js,/Finalizado/)});
+test('atendimento permite filtrar, atribuir, assumir e alterar status',()=>{assert.match(js,/chat-filter/);assert.match(js,/agenteId/);assert.match(js,/Assumir/);assert.match(html,/Aguardando cliente/);assert.match(html,/Finalizado/);assert.match(html,/Assumir/)});
 test('financeiro é bloqueado no frontend e RLS restringe dados',()=>{assert.match(js,/role==='financeiro'/);assert.match(sql,/to authenticated/);assert.match(sql,/private\.wa_chat_visible/);assert.match(sql,/fn_funcao\(\) in \('admin','supervisao'\)/)});
 test('conteúdo dinâmico é escapado e CSS é responsivo',()=>{assert.match(js,/function esc\(v\)/);assert.match(js,/esc\(m\.texto/);assert.match(css,/@media/)});
 test('javascript é sintaticamente válido',()=>{assert.doesNotThrow(()=>new vm.Script(js))});
