@@ -63,3 +63,9 @@ O workflow `.github/workflows/crm-tests.yml` executou com sucesso no GitHub Acti
 - Nenhum deploy/publicação.
 - Policy RLS aplicada no Supabase para `clients`; nenhuma outra collection foi alterada.
 - Storm e integrações atuais preservados.
+
+## Ajuste de segurança — arquivamento de cadastro
+
+Na revisão de interface, a ação inicialmente prevista como exclusão foi implementada como **arquivamento lógico**, com confirmação explícita. O registro recebe `crmArquivado`, data e usuário responsável; deixa de aparecer na lista ativa do novo CRM, mas permanece no banco e no sistema legado. Essa opção evita apagar fisicamente um cadastro que pode ter operações, tarefas ou histórico associado. Admin, supervisão e agente podem arquivar conforme o gate do módulo e a RLS já aplicada. A exclusão física não foi habilitada.
+
+O contador e a pesquisa consideram somente clientes ativos. O botão fica disponível na ficha do cliente e apresenta aviso sobre preservação dos dados. O teste automatizado cobre permissão, confirmação e ausência de exclusão física.
