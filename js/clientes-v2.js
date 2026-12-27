@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],agentRecords=[],stop=null,salesStop=null,taskStop=null,agentStop=null,selected=null,canManage=false,salesAvailable=false,tasksAvailable=false,agentsAvailable=false,taskBusy=false;
+var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],agentRecords=[],stop=null,salesStop=null,taskStop=null,agentStop=null,selected=null,canManage=false,clientBusy=false,salesAvailable=false,tasksAvailable=false,agentsAvailable=false,taskBusy=false;
 var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
 var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
@@ -12,9 +12,9 @@ function showState(message,error){$('client-state').textContent=message;$('clien
 function searchable(c){return [c.nome,c.tel,c.cidade,c.uf,c.convenio,c.email].map(clean).join(' ').toLocaleLowerCase('pt-BR')}
 function render(){
  var q=clean($('client-search').value).toLocaleLowerCase('pt-BR');
- var list=records.filter(function(c){return !q||searchable(c).includes(q)}).sort(function(a,b){return clean(a.nome).localeCompare(clean(b.nome),'pt-BR')});
- $('client-count').textContent=String(records.length);
- if(!list.length){$('client-list').innerHTML='<div class="empty-client">'+(records.length?'Nenhum cliente corresponde à pesquisa.':'Nenhum registro disponível para este perfil.')+'</div>';return}
+ var list=records.filter(function(c){return c.crmArquivado!==true&&(!q||searchable(c).includes(q))}).sort(function(a,b){return clean(a.nome).localeCompare(clean(b.nome),'pt-BR')});
+ $('client-count').textContent=String(records.filter(function(c){return c.crmArquivado!==true}).length);
+ if(!list.length){$('client-list').innerHTML='<div class="empty-client">'+(records.some(function(c){return c.crmArquivado!==true})?'Nenhum cliente corresponde à pesquisa.':'Nenhum cliente ativo disponível para este perfil.')+'</div>';return}
  $('client-list').innerHTML=list.map(function(c){
   var place=[clean(c.cidade),clean(c.uf)].filter(Boolean).join(' / ');
   return '<button class="client-row" type="button" data-client-id="'+esc(c.id)+'"><span class="client-avatar">'+esc((clean(c.nome)||'?').charAt(0).toUpperCase())+'</span><span class="client-main"><strong>'+esc(c.nome||'Cliente sem nome')+'</strong><small>'+esc(c.tel||'Telefone não informado')+(place?' · '+esc(place):'')+'</small></span><span class="client-convenio">'+esc(c.convenio||'Sem convênio')+'</span><span class="client-arrow">›</span></button>';
@@ -74,10 +74,27 @@ function renderTimeline(c){
 function detail(c){
  if(!c){$('client-detail').hidden=true;return}
  var fieldsToShow=['nome','tel','email','cidade','uf','convenio','empresa','criado'];
- $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div><section class="timeline-panel"><div class="eyebrow">HISTÓRICO DO CLIENTE</div><h4>Linha do tempo</h4><div id="client-timeline" class="timeline-content">Carregando histórico…</div></section><section class="timeline-panel task-panel"><div class="eyebrow">ACOMPANHAMENTO</div><h4>Tarefas e retornos</h4>'+(canManage?'<div class="detail-actions"><button type="button" class="contact-btn support" id="task-new">Agendar retorno</button></div>':'')+'<div id="client-task-form" hidden></div><div id="client-tasks" class="timeline-content">Carregando tarefas…</div></section>';
+ $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button><button class="contact-btn archive" type="button" id="client-archive">Arquivar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div><section class="timeline-panel"><div class="eyebrow">HISTÓRICO DO CLIENTE</div><h4>Linha do tempo</h4><div id="client-timeline" class="timeline-content">Carregando histórico…</div></section><section class="timeline-panel task-panel"><div class="eyebrow">ACOMPANHAMENTO</div><h4>Tarefas e retornos</h4>'+(canManage?'<div class="detail-actions"><button type="button" class="contact-btn support" id="task-new">Agendar retorno</button></div>':'')+'<div id="client-task-form" hidden></div><div id="client-tasks" class="timeline-content">Carregando tarefas…</div></section>';
  renderTimeline(c);renderTasks(c);$('client-detail').hidden=false;$('client-editor').hidden=true;
  $('detail-close').addEventListener('click',function(){$('client-detail').hidden=true;selected=null});
- if(canManage){$('client-edit').addEventListener('click',function(){openEditor(c)});$('task-new').addEventListener('click',function(){openTaskForm(c)})}
+ if(canManage){$('client-edit').addEventListener('click',function(){openEditor(c)});$('client-archive').addEventListener('click',function(){archiveClient(c)});$('task-new').addEventListener('click',function(){openTaskForm(c)})}
+}
+async function archiveClient(c){
+ if(!canManage||clientBusy||!c||!c.id)return;
+ var confirmed=window.confirm('Arquivar este cadastro? Ele sairá da lista ativa do novo CRM, mas os dados e o histórico serão preservados no banco e no sistema legado.');
+ if(!confirmed)return;
+ clientBusy=true;
+ var btn=$('client-archive');if(btn)btn.disabled=true;
+ showState('Arquivando cadastro…',false);
+ try{
+  var me=window.BAHIA_ME||{},stamp=new Date().toISOString();
+  await window.bahiaDB.collection('clients').doc(c.id).update({crmArquivado:true,crmArquivadoAt:stamp,crmArquivadoBy:me.uid||null});
+  $('client-detail').hidden=true;selected=null;
+  showState('Cadastro arquivado. Os dados foram preservados.',false);
+ }catch(err){
+  if(btn)btn.disabled=false;
+  showState('Não foi possível arquivar. Nenhuma confirmação foi recebida.',true);
+ }finally{clientBusy=false}
 }
 function openEditor(c){
  if(!canManage){showState('Seu perfil não tem permissão para cadastrar ou editar clientes.',true);return}
