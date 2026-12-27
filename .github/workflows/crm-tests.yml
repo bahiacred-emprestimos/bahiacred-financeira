@@ -1,0 +1,25 @@
+name: Testes do CRM BahiaCred
+
+on:
+  push:
+    branches:
+      - work/bahiacred-crm-foundation-2026-12-26
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  clientes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Executar testes do módulo de clientes
+        run: node --test tests/clientes-v2.test.js
