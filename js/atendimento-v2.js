@@ -17,7 +17,7 @@ function renderMessages(){var c=chatById(selected);if(!c)return;var list=message
  $('message-list').scrollTop=$('message-list').scrollHeight;
 }
 function agentOptions(c){return '<option value="">Sem responsável</option>'+agents.map(function(a){return '<option value="'+esc(a.id)+'" '+(clean(c.agenteId)===clean(a.id)?'selected':'')+'>'+esc(a.nome||'Agente')+'</option>'}).join('')}
-function openChat(id){var c=chatById(id);if(!c)return;selected=id;$('chat-empty').hidden=true;$('chat-active').hidden=false;$('chat-name').textContent=c.nome||'Contato';$('chat-phone').textContent=c.fone||'';
+function openChat(id){var c=chatById(id);if(!c)return;selected=id;if(Number(c.naoLidas||0)>0)updateChat({naoLidas:0,ultimaLeituraEm:new Date().toISOString()});$('chat-empty').hidden=true;$('chat-active').hidden=false;$('chat-name').textContent=c.nome||'Contato';$('chat-phone').textContent=c.fone||'';
  $('chat-status').value=c.status||'Novo';$('chat-agent').hidden=!canManage;$('chat-agent').innerHTML=agentOptions(c);$('claim-chat').hidden=role!=='agente'||!!clean(c.agenteId);$('send-state').textContent='';renderChats();renderMessages();
 }
 async function updateChat(patch){var c=chatById(selected);if(!c||busy)return;busy=true;try{await window.bahiaDB.collection('wa_chats').doc(c.id).update(patch);$('send-state').textContent='Atendimento atualizado.'}catch(e){$('send-state').textContent='Não foi possível atualizar. Verifique as permissões.';$('send-state').className='send-state error'}finally{busy=false}}
