@@ -23,3 +23,5 @@ jobs:
           node-version: 20
       - name: Executar testes do módulo de clientes
         run: node --test tests/clientes-v2.test.js
+
+# Reexecuta a homologação automatizada após correção dos testes.
