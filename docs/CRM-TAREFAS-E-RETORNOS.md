@@ -12,12 +12,12 @@ Coleção nova `crm_tasks` em `public.docs`. Campos: `id`, `clientId`, `title`, 
 
 O vínculo usa somente o ID do cliente. Não copiar CPF, telefone, dados bancários ou documentos para a tarefa.
 
-## Permissões propostas
+## Permissões aplicadas
 - Admin e supervisão: leitura e gerenciamento de todas as tarefas.
 - Agente: leitura e gerenciamento somente das tarefas atribuídas ao seu próprio `agent_id`.
 - Financeiro: sem acesso ao módulo de clientes/tarefas.
 
-A política SQL está em `supabase/migrations/20261226000001_crm_tasks_role_access.sql`. **Não foi aplicada ao Supabase de produção**. Sem ela, a interface informará indisponibilidade e as gravações serão negadas.
+A política SQL `crm tasks access by role` foi aplicada ao projeto Supabase `tdgftbgxzshogtyhitqw` e confirmada em `pg_policies`. Admin e supervisão consultam e gerenciam todas as tarefas; agente acessa apenas tarefas atribuídas ao seu `agent_id`; financeiro não tem acesso à coleção. Admin/supervisão escolhem o agente responsável no formulário de agendamento. A leitura da lista de agentes usa a coleção `agents`.
 
 ## Operação segura
 - Desenvolvimento isolado na branch de trabalho.
