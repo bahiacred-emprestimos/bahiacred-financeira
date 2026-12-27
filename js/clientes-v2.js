@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],stop=null,salesStop=null,selected=null,canManage=false,salesAvailable=false;
+var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],stop=null,salesStop=null,taskStop=null,selected=null,canManage=false,salesAvailable=false,tasksAvailable=false,taskBusy=false;
 var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
 var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
@@ -20,6 +20,46 @@ function render(){
   return '<button class="client-row" type="button" data-client-id="'+esc(c.id)+'"><span class="client-avatar">'+esc((clean(c.nome)||'?').charAt(0).toUpperCase())+'</span><span class="client-main"><strong>'+esc(c.nome||'Cliente sem nome')+'</strong><small>'+esc(c.tel||'Telefone não informado')+(place?' · '+esc(place):'')+'</small></span><span class="client-convenio">'+esc(c.convenio||'Sem convênio')+'</span><span class="client-arrow">›</span></button>';
  }).join('');
 }
+
+function renderTasks(c){
+ var host=$('client-tasks');if(!host)return;
+ if(!tasksAvailable){host.innerHTML='<div class="timeline-empty">Tarefas indisponíveis: a política de acesso ainda precisa ser habilitada no banco.</div>';return}
+ var items=taskRecords.filter(function(t){return clean(t.clientId)===clean(c.id)}).sort(function(a,b){return clean(a.dueDate).localeCompare(clean(b.dueDate))});
+ if(!items.length){host.innerHTML='<div class="timeline-empty">Nenhum retorno agendado para este cliente.</div>';return}
+ var now=today();
+ host.innerHTML='<div class="task-list">'+items.map(function(t){
+  var done=t.status==='done',cancelled=t.status==='cancelled',late=!done&&!cancelled&&clean(t.dueDate)<now;
+  var state=done?'Concluída':cancelled?'Cancelada':late?'Atrasada':'Pendente';
+  return '<article class="task-row '+(done?'task-done':'')+'"><div class="task-row-main"><strong>'+esc(t.title||'Retorno')+'</strong><small>'+esc(date(t.dueDate))+' · '+state+'</small>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+'</div>'+(!done&&!cancelled?'<button type="button" class="task-complete" data-task-done="'+esc(t.id)+'">Concluir</button>':'')+'</article>';
+ }).join('')+'</div>';
+ host.querySelectorAll('[data-task-done]').forEach(function(btn){btn.addEventListener('click',function(){completeTask(btn.getAttribute('data-task-done'))})});
+}
+function openTaskForm(c){
+ var host=$('client-task-form');if(!host||!canManage)return;
+ host.innerHTML='<form id="new-task-form" class="task-form"><label>O que precisa ser feito?<input name="title" maxlength="120" required placeholder="Ex.: Retornar sobre a simulação"></label><div class="task-form-grid"><label>Data do retorno<input name="dueDate" type="date" min="'+today()+'" value="'+today()+'" required></label><label>Detalhes (opcional)<input name="description" maxlength="300" placeholder="Informação breve, sem dados sensíveis"></label></div><div class="detail-actions"><button class="contact-btn support" type="submit">Agendar retorno</button><button class="contact-btn website" type="button" id="task-cancel">Cancelar</button></div><div id="task-form-state" class="client-state" role="status"></div></form>';
+ host.hidden=false;
+ $('task-cancel').addEventListener('click',function(){host.hidden=true;host.innerHTML=''});
+ $('new-task-form').addEventListener('submit',async function(ev){
+  ev.preventDefault();if(taskBusy)return;
+  var fd=new FormData($('new-task-form')),title=clean(fd.get('title')),dueDate=clean(fd.get('dueDate')),description=clean(fd.get('description'));
+  if(!title||!dueDate){$('task-form-state').textContent='Informe a atividade e a data do retorno.';return}
+  var btn=$('new-task-form').querySelector('[type=submit]');btn.disabled=true;$('task-form-state').textContent='Salvando…';taskBusy=true;
+  try{
+   var me=window.BAHIA_ME||{},id='task_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),stamp=new Date().toISOString();
+   var item={id:id,clientId:c.id,title:title,dueDate:dueDate,description:description,status:'pending',assignedAgentId:me.funcao==='agente'?(me.agent||''):null,createdBy:me.uid||null,createdAt:stamp,updatedAt:stamp};
+   await window.bahiaDB.collection('crm_tasks').doc(id).set(item);
+   host.hidden=true;host.innerHTML='';showState('Retorno agendado com sucesso.',false);
+  }catch(err){btn.disabled=false;$('task-form-state').textContent='Não foi possível agendar. A política de tarefas pode ainda não estar habilitada no banco.';showState('Falha ao agendar retorno. Nenhuma confirmação foi recebida.',true)}
+  finally{taskBusy=false;if(selected)renderTasks(selected)}
+ });
+}
+async function completeTask(id){
+ if(taskBusy||!canManage)return;taskBusy=true;
+ try{var me=window.BAHIA_ME||{},stamp=new Date().toISOString();await window.bahiaDB.collection('crm_tasks').doc(id).update({status:'done',completedAt:stamp,updatedAt:stamp,updatedBy:me.uid||null});showState('Tarefa concluída.',false)}
+ catch(e){showState('Não foi possível concluir a tarefa. Verifique as permissões do banco.',true)}
+ finally{taskBusy=false;if(selected)renderTasks(selected)}
+}
+
 function renderTimeline(c){
  var host=$('client-timeline');if(!host)return;
  if(!salesAvailable){host.innerHTML='<div class="timeline-empty">Histórico de operações indisponível para este perfil.</div>';return}
@@ -30,10 +70,10 @@ function renderTimeline(c){
 function detail(c){
  if(!c){$('client-detail').hidden=true;return}
  var fieldsToShow=['nome','tel','email','cidade','uf','convenio','empresa','criado'];
- $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div><section class="timeline-panel"><div class="eyebrow">HISTÓRICO DO CLIENTE</div><h4>Linha do tempo</h4><div id="client-timeline" class="timeline-content">Carregando histórico…</div></section>';
- renderTimeline(c);$('client-detail').hidden=false;$('client-editor').hidden=true;
+ $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div><section class="timeline-panel"><div class="eyebrow">HISTÓRICO DO CLIENTE</div><h4>Linha do tempo</h4><div id="client-timeline" class="timeline-content">Carregando histórico…</div></section><section class="timeline-panel task-panel"><div class="eyebrow">ACOMPANHAMENTO</div><h4>Tarefas e retornos</h4>'+(canManage?'<div class="detail-actions"><button type="button" class="contact-btn support" id="task-new">Agendar retorno</button></div>':'')+'<div id="client-task-form" hidden></div><div id="client-tasks" class="timeline-content">Carregando tarefas…</div></section>';
+ renderTimeline(c);renderTasks(c);$('client-detail').hidden=false;$('client-editor').hidden=true;
  $('detail-close').addEventListener('click',function(){$('client-detail').hidden=true;selected=null});
- if(canManage)$('client-edit').addEventListener('click',function(){openEditor(c)});
+ if(canManage){$('client-edit').addEventListener('click',function(){openEditor(c)});$('task-new').addEventListener('click',function(){openTaskForm(c)})}
 }
 function openEditor(c){
  if(!canManage){showState('Seu perfil não tem permissão para cadastrar ou editar clientes.',true);return}
@@ -56,7 +96,7 @@ function openEditor(c){
 }
 function start(){
  if(!window.bahiaDB||!window.bahiaDB.collection){showState('Não foi possível iniciar a conexão com o banco.',true);return}
- salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
+ taskStop=window.bahiaDB.collection('crm_tasks').onSnapshot(function(snapshot){taskRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});tasksAvailable=true;if(selected)renderTasks(selected)},function(){taskRecords=[];tasksAvailable=false;if(selected)renderTasks(selected)});\n salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
  stop=window.bahiaDB.collection('clients').onSnapshot(function(snapshot){
   records=(snapshot.docs||[]).map(function(doc){var data=doc.data()||{};return Object.assign({},data,{id:doc.id})}).filter(function(c){return clean(c.nome)});
   showState('Dados carregados conforme as permissões do seu usuário.',false);render();
@@ -72,5 +112,5 @@ document.addEventListener('DOMContentLoaded',async function(){
   start();
  }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
 });
-window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop();if(typeof salesStop==='function')salesStop()});
+window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop();if(typeof salesStop==='function')salesStop();if(typeof taskStop==='function')taskStop()});
 })();
