@@ -14,7 +14,7 @@ test('página carrega autenticação e gate antes do módulo', () => {
 
 test('edição depende do gate autenticado e exclui o perfil financeiro', () => {
   assert.match(js, /var user=await window\.claude\.use\('user'\)/);
-  assert.match(js, /canManage=!!\(user\.canEdit&&user\.canEdit\(\)\)/);
+  assert.match(js, /canManage=!!\(user\.canManageClients&&user\.canManageClients\(\)\)/);
   assert.match(js, /if\(!canManage\)\{showState\('Seu perfil não tem permissão/);
   assert.match(js, /if\(!canManage\)\{\$\('editor-state'\)/);
 });
@@ -68,7 +68,7 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
     el('access-tag').textContent = 'Somente leitura';
     const window = {
       addEventListener() {},
-      claude: { use: async () => ({ canEdit: () => ['admin', 'supervisao', 'agente'].includes(role) }) },
+      claude: { use: async () => ({ canManageClients: () => ['admin', 'supervisao', 'agente'].includes(role) }) },
       bahiaDB: { collection: () => ({ onSnapshot: (cb) => { cb({ docs }); return () => {}; } }) }
     };
     vm.runInNewContext(js, { document, window, console, Date, Math, String, Object });
