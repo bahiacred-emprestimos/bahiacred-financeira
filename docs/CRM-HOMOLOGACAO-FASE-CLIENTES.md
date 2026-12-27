@@ -9,27 +9,38 @@ Branch: `work/bahiacred-crm-foundation-2026-12-26`
 - Ficha resumida sem CPF, documentos, dados bancários ou anexos.
 - Cadastro e edição limitados aos campos básicos: nome, telefone, e-mail, cidade, UF, convênio e empresa/órgão.
 - Atalho de WhatsApp com telefone normalizado.
-- Gate de interface: botões de cadastro e edição somente aparecem para usuário cujo `canEdit()` retorna verdadeiro (perfil admin).
+- Gate de interface: `canManageClients()` libera cadastro e edição para `admin`, `supervisao` e `agente`; `financeiro` permanece em consulta. A permissão global `canEdit()` continua exclusiva de `admin`, sem ampliar acessos nos demais módulos.
 - Tratamento de falha de gravação sem apresentar sucesso falso.
 - Suíte de testes em `tests/clientes-v2.test.js`: 6 verificações estáticas e 1 teste de execução simulada (lista, filtro e controle visual por perfil).
 - Execução local da suíte: 7 testes aprovados, 0 falhas.
-- Workflow de CI em `.github/workflows/crm-tests.yml`; uma execução GitHub Actions do commit de correção estática concluiu com sucesso. O commit com o teste de execução simulada também deve ser confirmado na execução mais recente.
+- Workflow de CI em `.github/workflows/crm-tests.yml`; execução GitHub Actions do commit `a66fa58` concluiu com sucesso, incluindo o teste simulado da suíte.
 
 ## Validações feitas
 
 - Código JavaScript foi validado sintaticamente.
 - Revisão estática confirmou a ordem de carregamento do adaptador e do gate, o controle visual de edição, a lista de campos permitidos, a preservação do ID legado e o tratamento de falhas.
 - Arquivos foram relidos do GitHub após gravação.
-- A consulta read-only das policies de `public.docs` confirmou a policy `equipe ve vendas e clientes` como `PERMISSIVE FOR ALL`, incluindo as collections `clients`, `leads`, `imports`, `vendas` e `atendimentos`, liberada para `admin`, `financeiro` e `supervisao`.
+- A policy permissiva legada `equipe ve vendas e clientes` continua existindo para as collections `clients`, `leads`, `imports`, `vendas` e `atendimentos`. Foi aplicada uma policy `RESTRICTIVE` adicional para `clients`, permitindo apenas `admin`, `supervisao` e `agente`; foi criada policy permissiva para que `agente` também consiga consultar e gravar clientes. A consulta posterior confirmou as duas policies específicas ativas.
 
-## Bloqueio de segurança antes da publicação
+## Regra de acesso aplicada e ressalva de compatibilidade
 
-A interface esconde os botões de edição para financeiro e supervisão, mas a policy de banco atualmente permite gravações nessas funções para a collection `clients`. Portanto, a regra de interface não é uma barreira de segurança suficiente: um cliente autenticado com essas funções pode tentar gravar diretamente pela API.
+A regra aprovada foi aplicada na RLS de `public.docs` para a collection `clients`:
+- `admin`, `supervisao` e `agente`: SELECT, INSERT, UPDATE e DELETE.
+- `financeiro`: sem acesso à collection `clients` no banco, inclusive leitura.
+- As demais collections da policy compartilhada não foram alteradas pela policy restritiva.
 
-**Não publicar o módulo com cadastro/edição até corrigir e validar a RLS.** A correção deve separar a leitura das collections compartilhadas da escrita, mantendo o comportamento necessário para `leads`, `imports`, `vendas` e `atendimentos`, e restringindo INSERT/UPDATE/DELETE de `clients` ao administrador. Antes de aplicar, mapear também as dependências do sistema legado que gravam nessas collections.
+A permissão específica `canManageClients()` foi adicionada ao gate. A função global `canEdit()` permanece exclusiva do administrador para não ampliar permissões nos demais módulos.
 
-Nenhuma policy ou dado de produção foi alterado nesta etapa.
+**Atenção à compatibilidade:** como o sistema legado também grava na mesma collection `clients`, usuários financeiros que antes faziam gravações nessa base terão essas operações bloqueadas pelo banco, inclusive no app antigo. Antes de publicar, é necessário testar os fluxos do legado usados pelo financeiro e ajustar o fluxo de trabalho, se necessário. Não foi feita alteração em outras collections.
 
+## Homologação funcional pendente
+
+1. Entrar com administrador e confirmar consulta, cadastro e edição.
+2. Entrar com supervisão e agente e confirmar consulta, cadastro e edição.
+3. Entrar com financeiro e confirmar consulta negada no novo módulo e gravação negada pela API.
+4. Testar no app legado os fluxos de clientes usados por agentes, supervisão e financeiro; verificar impactos da restrição global da collection.
+5. Usar somente cadastro fictício, sem CPF, documento ou dados reais, e removê-lo após os testes.
+6. Conferir o comportamento quando a sessão expira ou a conexão falha.
 ## Homologação funcional pendente
 
 Os testes estáticos não substituem o teste real de sessão. Antes de liberar:
@@ -43,12 +54,12 @@ Os testes estáticos não substituem o teste real de sessão. Antes de liberar:
 
 ## CI
 
-O workflow de testes foi adicionado. A execução GitHub Actions identificada para a suíte estática concluiu com sucesso. A versão ampliada da suíte, com o teste simulado adicional, passou localmente (7/7); é necessário confirmar o check do commit mais recente antes da liberação.
+O workflow `.github/workflows/crm-tests.yml` executou com sucesso no GitHub Actions (run `52042675511`) para a suíte com teste simulado. A suíte cobre o comportamento visual de administrador, supervisão, agente e financeiro; não substitui teste real com contas autenticadas.
 
 ## Situação de publicação
 
 - Branch de trabalho isolada.
 - Nenhum merge em `main`.
 - Nenhum deploy/publicação.
-- Nenhuma alteração no Supabase.
+- Policy RLS aplicada no Supabase para `clients`; nenhuma outra collection foi alterada.
 - Storm e integrações atuais preservados.
