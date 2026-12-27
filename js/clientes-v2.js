@@ -29,7 +29,7 @@ function detail(c){
  if(canManage)$('client-edit').addEventListener('click',function(){openEditor(c)});
 }
 function openEditor(c){
- if(!canManage){showState('Somente administradores podem cadastrar ou editar clientes.',true);return}
+ if(!canManage){showState('Seu perfil não tem permissão para cadastrar ou editar clientes.',true);return}
  c=c||{};var isEdit=!!c.id;
  $('client-editor').innerHTML='<div class="detail-head"><div><div class="eyebrow">CADASTRO DE CLIENTE</div><h3>'+(isEdit?'Editar cliente':'Novo cliente')+'</h3></div><button type="button" class="detail-close" id="editor-close" aria-label="Fechar formulário">×</button></div><form id="client-form" class="client-form"><div class="editor-grid">'+fields.map(function(k){return '<label>'+labels[k]+'<input name="'+k+'" type="'+(k==='email'?'email':'text')+'" maxlength="'+(k==='nome'?160:180)+'" value="'+esc(c[k]||'')+'" '+(k==='nome'?'required':'')+' autocomplete="off"></label>'}).join('')+'</div><p class="editor-note">O formulário altera apenas esses campos. CPF, documentos e dados bancários permanecem no sistema atual.</p><div class="detail-actions"><button class="contact-btn support" type="submit">Salvar cadastro</button><button class="contact-btn website" type="button" id="editor-cancel">Cancelar</button></div><div id="editor-state" class="client-state" role="status"></div></form>';
  $('client-editor').hidden=false;
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded',async function(){
  try{
   var user=await window.claude.use('user');if(!user)return;
   canManage=!!(user.canEdit&&user.canEdit());
-  if(canManage){$('client-new').hidden=false;$('access-tag').textContent='Edição: administrador';$('client-new').addEventListener('click',function(){openEditor(null)})}
+  if(canManage){$('client-new').hidden=false;$('access-tag').textContent='Edição: equipe';$('client-new').addEventListener('click',function(){openEditor(null)})}
   start();
  }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
 });
