@@ -11,8 +11,9 @@ Branch: `work/bahiacred-crm-foundation-2026-12-26`
 - Atalho de WhatsApp com telefone normalizado.
 - Gate de interface: botões de cadastro e edição somente aparecem para usuário cujo `canEdit()` retorna verdadeiro (perfil admin).
 - Tratamento de falha de gravação sem apresentar sucesso falso.
-- Suíte de verificações estáticas em `tests/clientes-v2.test.js`.
-- Workflow de CI em `.github/workflows/crm-tests.yml`.
+- Suíte de testes em `tests/clientes-v2.test.js`: 6 verificações estáticas e 1 teste de execução simulada (lista, filtro e controle visual por perfil).
+- Execução local da suíte: 7 testes aprovados, 0 falhas.
+- Workflow de CI em `.github/workflows/crm-tests.yml`; uma execução GitHub Actions do commit de correção estática concluiu com sucesso. O commit com o teste de execução simulada também deve ser confirmado na execução mais recente.
 
 ## Validações feitas
 
@@ -42,7 +43,7 @@ Os testes estáticos não substituem o teste real de sessão. Antes de liberar:
 
 ## CI
 
-O workflow de testes foi adicionado. A API do GitHub não retornou execução de workflow nem status de check para o commit de inclusão; assim, a execução automática ainda não pode ser declarada aprovada. A suíte deve ser executada no GitHub Actions após a branch receber um evento de push reconhecido pelo repositório.
+O workflow de testes foi adicionado. A execução GitHub Actions identificada para a suíte estática concluiu com sucesso. A versão ampliada da suíte, com o teste simulado adicional, passou localmente (7/7); é necessário confirmar o check do commit mais recente antes da liberação.
 
 ## Situação de publicação
 
