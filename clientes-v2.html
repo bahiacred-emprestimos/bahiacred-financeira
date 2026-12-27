@@ -28,10 +28,10 @@
  <div class="top-actions"><a class="contact-btn website" href="crm-v2.html">← Painel geral</a><a class="contact-btn support" href="app.html">Abrir sistema atual</a></div></header>
  <section class="clients-intro"><div><h2>Base de clientes</h2><p>Consulta de registros autorizados pelo seu perfil de acesso.</p></div><div class="client-count"><strong id="client-count">—</strong><span>registros visíveis</span></div></section>
  <section class="clients-toolbar"><label class="searchbox"><span>⌕</span><input id="client-search" type="search" placeholder="Pesquisar por nome, telefone, cidade ou convênio" autocomplete="off"></label>
- <span class="readonly-tag">Somente leitura</span></section>
+ <button id="client-new" class="contact-btn support" type="button" hidden>Novo cliente</button><span id="access-tag" class="readonly-tag">Somente leitura</span></section>
  <div id="client-state" class="client-state" role="status">Validando sessão e permissões…</div>
  <section id="client-list" class="client-list" aria-live="polite"></section>
- <section id="client-detail" class="client-detail" hidden aria-live="polite"></section>
+ <section id="client-detail" class="client-detail" hidden aria-live="polite"></section><section id="client-editor" class="client-detail client-editor" hidden aria-live="polite"></section>
  <p class="privacy-note">Por segurança, esta tela não exibe CPF, documentos, dados bancários ou anexos. Para cadastrar ou alterar informações, utilize o sistema atual.</p>
 </main></div>
 <script src="js/clientes-v2.js"></script>
