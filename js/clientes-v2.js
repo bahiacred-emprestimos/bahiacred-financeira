@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],stop=null,salesStop=null,taskStop=null,selected=null,canManage=false,salesAvailable=false,tasksAvailable=false,taskBusy=false;
+var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],agentRecords=[],stop=null,salesStop=null,taskStop=null,agentStop=null,selected=null,canManage=false,salesAvailable=false,tasksAvailable=false,agentsAvailable=false,taskBusy=false;
 var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
 var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
@@ -34,19 +34,23 @@ function renderTasks(c){
  }).join('')+'</div>';
  host.querySelectorAll('[data-task-done]').forEach(function(btn){btn.addEventListener('click',function(){completeTask(btn.getAttribute('data-task-done'))})});
 }
+function taskAgentOptions(){return agentRecords.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.nome||'Agente')+'</option>'}).join('')}
+function refreshTaskAgentSelect(){var select=$('task-agent');if(!select)return;var current=select.value;select.innerHTML='<option value="">Selecione o responsável</option>'+taskAgentOptions();if(agentRecords.some(function(a){return a.id===current}))select.value=current;}
 function openTaskForm(c){
  var host=$('client-task-form');if(!host||!canManage)return;
- host.innerHTML='<form id="new-task-form" class="task-form"><label>O que precisa ser feito?<input name="title" maxlength="120" required placeholder="Ex.: Retornar sobre a simulação"></label><div class="task-form-grid"><label>Data do retorno<input name="dueDate" type="date" min="'+today()+'" value="'+today()+'" required></label><label>Detalhes (opcional)<input name="description" maxlength="300" placeholder="Informação breve, sem dados sensíveis"></label></div><div class="detail-actions"><button class="contact-btn support" type="submit">Agendar retorno</button><button class="contact-btn website" type="button" id="task-cancel">Cancelar</button></div><div id="task-form-state" class="client-state" role="status"></div></form>';
+ var manager=window.BAHIA_ME&&window.BAHIA_ME.funcao!=='agente';
+ host.innerHTML='<form id="new-task-form" class="task-form"><label>O que precisa ser feito?<input name="title" maxlength="120" required placeholder="Ex.: Retornar sobre a simulação"></label><div class="task-form-grid"><label>Data do retorno<input name="dueDate" type="date" min="'+today()+'" value="'+today()+'" required></label><label>Detalhes (opcional)<input name="description" maxlength="300" placeholder="Informação breve, sem dados sensíveis"></label></div>'+(manager?'<label>Responsável pelo retorno<select name="assignedAgentId" id="task-agent" required><option value="">'+(agentsAvailable?'Selecione o responsável':'Carregando equipe…')+'</option>'+taskAgentOptions()+'</select></label>':'')+'<div class="detail-actions"><button class="contact-btn support" type="submit">Agendar retorno</button><button class="contact-btn website" type="button" id="task-cancel">Cancelar</button></div><div id="task-form-state" class="client-state" role="status"></div></form>';
  host.hidden=false;
+ if(manager&&agentsAvailable)refreshTaskAgentSelect();
  $('task-cancel').addEventListener('click',function(){host.hidden=true;host.innerHTML=''});
  $('new-task-form').addEventListener('submit',async function(ev){
   ev.preventDefault();if(taskBusy)return;
-  var fd=new FormData($('new-task-form')),title=clean(fd.get('title')),dueDate=clean(fd.get('dueDate')),description=clean(fd.get('description'));
-  if(!title||!dueDate){$('task-form-state').textContent='Informe a atividade e a data do retorno.';return}
+  var fd=new FormData($('new-task-form')),title=clean(fd.get('title')),dueDate=clean(fd.get('dueDate')),description=clean(fd.get('description')),me=window.BAHIA_ME||{},assigned=me.funcao==='agente'?(me.agent||''):clean(fd.get('assignedAgentId'));
+  if(!title||!dueDate||!assigned){$('task-form-state').textContent='Informe a atividade, a data e o responsável pelo retorno.';return}
   var btn=$('new-task-form').querySelector('[type=submit]');btn.disabled=true;$('task-form-state').textContent='Salvando…';taskBusy=true;
   try{
-   var me=window.BAHIA_ME||{},id='task_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),stamp=new Date().toISOString();
-   var item={id:id,clientId:c.id,title:title,dueDate:dueDate,description:description,status:'pending',assignedAgentId:me.funcao==='agente'?(me.agent||''):null,createdBy:me.uid||null,createdAt:stamp,updatedAt:stamp};
+   id='task_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),stamp=new Date().toISOString();
+   var item={id:id,clientId:c.id,title:title,dueDate:dueDate,description:description,status:'pending',assignedAgentId:assigned,createdBy:me.uid||null,createdAt:stamp,updatedAt:stamp};
    await window.bahiaDB.collection('crm_tasks').doc(id).set(item);
    host.hidden=true;host.innerHTML='';showState('Retorno agendado com sucesso.',false);
   }catch(err){btn.disabled=false;$('task-form-state').textContent='Não foi possível agendar. A política de tarefas pode ainda não estar habilitada no banco.';showState('Falha ao agendar retorno. Nenhuma confirmação foi recebida.',true)}
@@ -96,6 +100,7 @@ function openEditor(c){
 }
 function start(){
  if(!window.bahiaDB||!window.bahiaDB.collection){showState('Não foi possível iniciar a conexão com o banco.',true);return}
+ if(canManage&&window.BAHIA_ME&&window.BAHIA_ME.funcao!=='agente')agentStop=window.bahiaDB.collection('agents').onSnapshot(function(snapshot){agentRecords=(snapshot.docs||[]).map(function(doc){var a=doc.data()||{};return {id:doc.id,nome:clean(a.nome)}}).filter(function(a){return !!a.id});agentsAvailable=true;refreshTaskAgentSelect()},function(){agentRecords=[];agentsAvailable=false;var select=$('task-agent');if(select){select.innerHTML='<option value="">Não foi possível carregar a equipe</option>';select.disabled=true}});
  taskStop=window.bahiaDB.collection('crm_tasks').onSnapshot(function(snapshot){taskRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});tasksAvailable=true;if(selected)renderTasks(selected)},function(){taskRecords=[];tasksAvailable=false;if(selected)renderTasks(selected)});
  salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
  stop=window.bahiaDB.collection('clients').onSnapshot(function(snapshot){
