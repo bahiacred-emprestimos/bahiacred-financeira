@@ -70,14 +70,6 @@ create policy "wa outbox own read"
 on public.docs for select to authenticated
 using (
   col = 'wa_out'
-  and created_by_placeholder = false
-);
--- The application stores creator identity inside JSONB, not in a table column.
-drop policy if exists "wa outbox own read" on public.docs;
-create policy "wa outbox own read"
-on public.docs for select to authenticated
-using (
-  col = 'wa_out'
   and data->>'createdBy' = auth.uid()::text
   and private.wa_chat_visible(data->>'chat')
 );
@@ -85,6 +77,20 @@ using (
 drop policy if exists "wa outbox enqueue" on public.docs;
 create policy "wa outbox enqueue"
 on public.docs for insert to authenticated
+with check (
+  col = 'wa_out'
+  and data->>'createdBy' = auth.uid()::text
+  and private.wa_chat_visible(data->>'chat')
+);
+
+drop policy if exists "wa outbox own update" on public.docs;
+create policy "wa outbox own update"
+on public.docs for update to authenticated
+using (
+  col = 'wa_out'
+  and data->>'createdBy' = auth.uid()::text
+  and private.wa_chat_visible(data->>'chat')
+)
 with check (
   col = 'wa_out'
   and data->>'createdBy' = auth.uid()::text
