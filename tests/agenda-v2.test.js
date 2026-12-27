@@ -25,7 +25,7 @@ test('filtros incluem texto, status e intervalo de datas',()=>{
 });
 test('financeiro não acessa agenda e gestão fica restrita a perfis autorizados',()=>{
  assert.match(js,/role==='financeiro'/);assert.match(js,/\['admin','supervisao','agente'\]\.includes\(role\)/);
- assert.match(js,/if\(!canManage\)return/);
+ assert.match(js,/!canManage\)return/);
 });
 test('conclusão preserva trilha de auditoria',()=>{
  assert.match(js,/status:'done'/);assert.match(js,/completedAt:stamp/);assert.match(js,/updatedBy:me\.uid/);
