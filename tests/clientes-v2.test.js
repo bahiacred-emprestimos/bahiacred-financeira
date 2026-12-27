@@ -12,10 +12,10 @@ test('página carrega autenticação e gate antes do módulo', () => {
   assert.ok(html.indexOf('js/gate.js') < html.indexOf('js/clientes-v2.js'));
 });
 
-test('edição é liberada somente por canEdit do usuário autenticado', () => {
+test('edição depende do gate autenticado e exclui o perfil financeiro', () => {
   assert.match(js, /var user=await window\.claude\.use\('user'\)/);
   assert.match(js, /canManage=!!\(user\.canEdit&&user\.canEdit\(\)\)/);
-  assert.match(js, /if\(!canManage\)\{showState\('Somente administradores/);
+  assert.match(js, /if\(!canManage\)\{showState\('Seu perfil não tem permissão/);
   assert.match(js, /if\(!canManage\)\{\$\('editor-state'\)/);
 });
 
@@ -47,7 +47,7 @@ test('falha de gravação é comunicada sem confirmar sucesso', () => {
 
 test('execução simulada: carrega lista, filtra e respeita perfil admin', async () => {
   const vm = require('node:vm');
-  async function boot(isAdmin) {
+  async function boot(role) {
     const elements = new Map();
     const el = (id) => {
       if (!elements.has(id)) elements.set(id, {
@@ -68,7 +68,7 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
     el('access-tag').textContent = 'Somente leitura';
     const window = {
       addEventListener() {},
-      claude: { use: async () => ({ canEdit: () => isAdmin }) },
+      claude: { use: async () => ({ canEdit: () => ['admin', 'supervisao', 'agente'].includes(role) }) },
       bahiaDB: { collection: () => ({ onSnapshot: (cb) => { cb({ docs }); return () => {}; } }) }
     };
     vm.runInNewContext(js, { document, window, console, Date, Math, String, Object });
@@ -76,9 +76,9 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
     return { elements, el };
   }
 
-  const admin = await boot(true);
+  const admin = await boot('admin');
   assert.equal(admin.el('client-new').hidden, false);
-  assert.equal(admin.el('access-tag').textContent, 'Edição: administrador');
+  assert.equal(admin.el('access-tag').textContent, 'Edição: equipe');
   assert.equal(admin.el('client-count').textContent, '2');
   assert.match(admin.el('client-list').innerHTML, /Cliente Alfa/);
   assert.match(admin.el('client-list').innerHTML, /Cliente Beta/);
@@ -87,7 +87,12 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
   assert.match(admin.el('client-list').innerHTML, /Cliente Alfa/);
   assert.doesNotMatch(admin.el('client-list').innerHTML, /Cliente Beta/);
 
-  const finance = await boot(false);
+  const supervisor = await boot('supervisao');
+  assert.equal(supervisor.el('client-new').hidden, false);
+  const agent = await boot('agente');
+  assert.equal(agent.el('client-new').hidden, false);
+
+  const finance = await boot('financeiro');
   assert.equal(finance.el('client-new').hidden, true);
   assert.equal(finance.el('access-tag').textContent, 'Somente leitura');
 });
