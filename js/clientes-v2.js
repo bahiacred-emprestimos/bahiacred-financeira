@@ -96,7 +96,8 @@ function openEditor(c){
 }
 function start(){
  if(!window.bahiaDB||!window.bahiaDB.collection){showState('Não foi possível iniciar a conexão com o banco.',true);return}
- taskStop=window.bahiaDB.collection('crm_tasks').onSnapshot(function(snapshot){taskRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});tasksAvailable=true;if(selected)renderTasks(selected)},function(){taskRecords=[];tasksAvailable=false;if(selected)renderTasks(selected)});\n salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
+ taskStop=window.bahiaDB.collection('crm_tasks').onSnapshot(function(snapshot){taskRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});tasksAvailable=true;if(selected)renderTasks(selected)},function(){taskRecords=[];tasksAvailable=false;if(selected)renderTasks(selected)});
+ salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
  stop=window.bahiaDB.collection('clients').onSnapshot(function(snapshot){
   records=(snapshot.docs||[]).map(function(doc){var data=doc.data()||{};return Object.assign({},data,{id:doc.id})}).filter(function(c){return clean(c.nome)});
   showState('Dados carregados conforme as permissões do seu usuário.',false);render();
