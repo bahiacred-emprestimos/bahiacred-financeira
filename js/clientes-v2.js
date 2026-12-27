@@ -4,6 +4,7 @@ var $=function(id){return document.getElementById(id)},records=[],stop=null,sele
 var labels={nome:'Nome',tel:'Telefone',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão',criado:'Cadastro'};
 function clean(v){return String(v==null?'':v).trim()}
 function esc(v){return clean(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function phoneUrl(v){var d=clean(v).replace(/\\D/g,'');if(!d)return '';return 'https://wa.me/'+(d.length<=11?'55'+d:d)}
 function date(v){if(!v)return '—';var s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s.split('-').reverse().join('/');return s}
 function showState(message,error){$('client-state').textContent=message;$('client-state').className='client-state'+(error?' error':'')}
 function searchable(c){return [c.nome,c.tel,c.cidade,c.uf,c.convenio,c.email].map(clean).join(' ').toLocaleLowerCase('pt-BR')}
