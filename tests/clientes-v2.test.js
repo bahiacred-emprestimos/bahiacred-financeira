@@ -106,3 +106,12 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
   assert.match(finance.el('client-state').textContent, /não tem permissão para consultar/);
   assert.equal(finance.el('client-list').innerHTML, '');
 });
+
+test('linha do tempo usa somente operações vinculadas e não expõe campos financeiros ou sensíveis', () => {
+  assert.match(js, /vendas/);
+  assert.match(js, /v\.clienteId/);
+  assert.match(js, /v\.produto/);
+  assert.match(js, /v\.statusProp\|\|v\.status/);
+  assert.doesNotMatch(js, /v\.(cpf|valor|banco|obs|hist|matricula)/);
+  assert.match(js, /Contatos, conversas e tarefas ainda não possuem vínculo confirmado/);
+});
