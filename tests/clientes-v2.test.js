@@ -43,3 +43,49 @@ test('falha de gravação é comunicada sem confirmar sucesso', () => {
   assert.match(js, /catch\(err\)[\s\S]*Falha ao salvar cadastro\. Nenhum dado foi confirmado/);
   assert.match(js, /btn\.disabled=false/);
 });
+
+
+test('execução simulada: carrega lista, filtra e respeita perfil admin', async () => {
+  const vm = require('node:vm');
+  async function boot(isAdmin) {
+    const elements = new Map();
+    const el = (id) => {
+      if (!elements.has(id)) elements.set(id, {
+        id, value: '', hidden: false, textContent: '', innerHTML: '', className: '',
+        listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; }
+      });
+      return elements.get(id);
+    };
+    const docs = [
+      { id: 'cli_teste_1', data: () => ({ nome: 'Cliente Alfa', tel: '71990000001', cidade: 'Salvador', uf: 'BA', convenio: 'INSS' }) },
+      { id: 'cli_teste_2', data: () => ({ nome: 'Cliente Beta', tel: '71990000002', cidade: 'Feira de Santana', uf: 'BA', convenio: 'CLT' }) }
+    ];
+    const document = {
+      getElementById: el,
+      addEventListener(type, fn) { if (type === 'DOMContentLoaded') this.ready = fn; }
+    };
+    const window = {
+      addEventListener() {},
+      claude: { use: async () => ({ canEdit: () => isAdmin }) },
+      bahiaDB: { collection: () => ({ onSnapshot: (cb) => { cb({ docs }); return () => {}; } }) }
+    };
+    vm.runInNewContext(js, { document, window, console, Date, Math, String, Object });
+    await document.ready();
+    return { elements, el };
+  }
+
+  const admin = await boot(true);
+  assert.equal(admin.el('client-new').hidden, false);
+  assert.equal(admin.el('access-tag').textContent, 'Edição: administrador');
+  assert.equal(admin.el('client-count').textContent, '2');
+  assert.match(admin.el('client-list').innerHTML, /Cliente Alfa/);
+  assert.match(admin.el('client-list').innerHTML, /Cliente Beta/);
+  admin.el('client-search').value = 'Salvador';
+  admin.el('client-search').listeners.input();
+  assert.match(admin.el('client-list').innerHTML, /Cliente Alfa/);
+  assert.doesNotMatch(admin.el('client-list').innerHTML, /Cliente Beta/);
+
+  const finance = await boot(false);
+  assert.equal(finance.el('client-new').hidden, false === false ? true : false);
+  assert.equal(finance.el('access-tag').textContent, 'Somente leitura');
+});
