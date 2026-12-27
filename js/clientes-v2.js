@@ -1,11 +1,13 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],stop=null,selected=null;
-var labels={nome:'Nome',tel:'Telefone',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão',criado:'Cadastro'};
+var $=function(id){return document.getElementById(id)},records=[],stop=null,selected=null,canManage=false;
+var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
+var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
 function esc(v){return clean(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function phoneUrl(v){var d=clean(v).replace(/\\D/g,'');if(!d)return '';return 'https://wa.me/'+(d.length<=11?'55'+d:d)}
+function phoneUrl(v){var d=clean(v).replace(/\D/g,'');if(!d)return '';return 'https://wa.me/'+(d.length<=11?'55'+d:d)}
 function date(v){if(!v)return '—';var s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s.split('-').reverse().join('/');return s}
+function today(){var d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function showState(message,error){$('client-state').textContent=message;$('client-state').className='client-state'+(error?' error':'')}
 function searchable(c){return [c.nome,c.tel,c.cidade,c.uf,c.convenio,c.email].map(clean).join(' ').toLocaleLowerCase('pt-BR')}
 function render(){
@@ -20,10 +22,30 @@ function render(){
 }
 function detail(c){
  if(!c){$('client-detail').hidden=true;return}
- var fields=['nome','tel','email','cidade','uf','convenio','empresa','criado'];
- $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fields.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+labels[k]+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div>';
- $('client-detail').hidden=false;
+ var fieldsToShow=['nome','tel','email','cidade','uf','convenio','empresa','criado'];
+ $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div>';
+ $('client-detail').hidden=false;$('client-editor').hidden=true;
  $('detail-close').addEventListener('click',function(){$('client-detail').hidden=true;selected=null});
+ if(canManage)$('client-edit').addEventListener('click',function(){openEditor(c)});
+}
+function openEditor(c){
+ if(!canManage){showState('Somente administradores podem cadastrar ou editar clientes.',true);return}
+ c=c||{};var isEdit=!!c.id;
+ $('client-editor').innerHTML='<div class="detail-head"><div><div class="eyebrow">CADASTRO DE CLIENTE</div><h3>'+(isEdit?'Editar cliente':'Novo cliente')+'</h3></div><button type="button" class="detail-close" id="editor-close" aria-label="Fechar formulário">×</button></div><form id="client-form" class="client-form"><div class="editor-grid">'+fields.map(function(k){return '<label>'+labels[k]+'<input name="'+k+'" type="'+(k==='email'?'email':'text')+'" maxlength="'+(k==='nome'?160:180)+'" value="'+esc(c[k]||'')+'" '+(k==='nome'?'required':'')+' autocomplete="off"></label>'}).join('')+'</div><p class="editor-note">O formulário altera apenas esses campos. CPF, documentos e dados bancários permanecem no sistema atual.</p><div class="detail-actions"><button class="contact-btn support" type="submit">Salvar cadastro</button><button class="contact-btn website" type="button" id="editor-cancel">Cancelar</button></div><div id="editor-state" class="client-state" role="status"></div></form>';
+ $('client-editor').hidden=false;
+ function close(){ $('client-editor').hidden=true; }
+ $('editor-close').addEventListener('click',close);$('editor-cancel').addEventListener('click',close);
+ $('client-form').addEventListener('submit',async function(ev){
+  ev.preventDefault();if(!canManage){$('editor-state').textContent='Acesso de edição não autorizado.';return}
+  var data={};fields.forEach(function(k){data[k]=clean(new FormData($('client-form')).get(k))});
+  if(!data.nome){$('editor-state').textContent='Informe o nome completo.';return}
+  var btn=$('client-form').querySelector('[type=submit]');btn.disabled=true;$('editor-state').textContent='Salvando…';
+  try{
+   if(isEdit){await window.bahiaDB.collection('clients').doc(c.id).update(data)}
+   else{var id='cli_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);data.criado=today();await window.bahiaDB.collection('clients').doc(id).set(data)}
+   $('editor-state').textContent='Cadastro salvo.';close();showState('Cadastro salvo com sucesso.',false);$('client-detail').hidden=true;
+  }catch(err){btn.disabled=false;$('editor-state').textContent='Não foi possível salvar. O banco pode ter bloqueado a operação pelas permissões do usuário.';showState('Falha ao salvar cadastro. Nenhum dado foi confirmado.',true)}
+ });
 }
 function start(){
  if(!window.bahiaDB||!window.bahiaDB.collection){showState('Não foi possível iniciar a conexão com o banco.',true);return}
@@ -35,7 +57,12 @@ function start(){
 document.addEventListener('DOMContentLoaded',async function(){
  $('client-search').addEventListener('input',render);
  $('client-list').addEventListener('click',function(e){var row=e.target.closest('[data-client-id]');if(!row)return;selected=records.find(function(c){return c.id===row.dataset.clientId});detail(selected)});
- try{var user=await window.claude.use('user');if(!user)return;start()}catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
+ try{
+  var user=await window.claude.use('user');if(!user)return;
+  canManage=!!(user.canEdit&&user.canEdit());
+  if(canManage){$('client-new').hidden=false;$('access-tag').textContent='Edição: administrador';$('client-new').addEventListener('click',function(){openEditor(null)})}
+  start();
+ }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
 });
 window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop()});
 })();
