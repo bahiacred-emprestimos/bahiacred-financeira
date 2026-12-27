@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07145b">
+<title>BahiaCred CRM | Painel</title>
+<link rel="stylesheet" href="css/crm-v2.css">
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/db-adapter.js"></script>
+<script src="js/gate.js"></script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">B</div><div><strong>BahiaCred</strong><small>Soluções Financeiras</small></div></div>
+  <div class="nav-label">Workspace</div>
+  <nav class="nav" aria-label="Navegação principal">
+    <a class="active" href="crm-v2.html"><span class="ico">▦</span>Painel geral</a>
+    <a href="app.html"><span class="ico">◫</span>Sistema atual</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">♙</span>Clientes</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">◎</span>Leads</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">▤</span>Propostas</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">☏</span>Atendimento</a>
+  </nav>
+  <div class="nav-label">Gestão</div>
+  <nav class="nav" aria-label="Gestão">
+    <a class="disabled" aria-disabled="true"><span class="ico">▥</span>Financeiro</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">♧</span>Equipe e acessos</a>
+    <a class="disabled" aria-disabled="true"><span class="ico">⚙</span>Configurações</a>
+  </nav>
+  <div class="side-foot">Transformando sonhos em realidade!<br>CRM em evolução · Fase de fundação</div>
+</aside>
+<main class="main">
+  <header class="topbar"><div><div class="eyebrow">BAHIACRED / WORKSPACE</div><h1>Painel geral</h1></div><div class="user-chip"><div class="avatar" id="profile-initial">B</div><div><strong>Área administrativa</strong><small id="profile-role">Carregando perfil…</small></div></div></header>
+  <section class="welcome"><div><h2>Bem-vindo ao novo ambiente <span class="accent">BahiaCred</span></h2><p>Estamos organizando um CRM mais completo, seguro e integrado para centralizar o relacionamento com clientes e a gestão das operações.</p></div><div class="welcome-actions"><a class="btn btn-primary" href="app.html">Abrir sistema atual ↗</a><a class="btn btn-light" href="#estrutura">Ver estrutura</a></div></section>
+  <div class="section-head"><div><h3>Visão da operação</h3><p>Indicadores de registros existentes no sistema atual.</p></div><span class="status"><i class="dot"></i>Conexão autenticada</span></div>
+  <section class="metrics" aria-label="Indicadores">
+    <article class="metric"><div class="metric-top"><span>Clientes cadastrados</span><span class="metric-icon">♙</span></div><div class="metric-value" id="count-clients">…</div><div class="metric-note">Registros visíveis ao seu perfil</div></article>
+    <article class="metric"><div class="metric-top"><span>Leads</span><span class="metric-icon">◎</span></div><div class="metric-value" id="count-leads">…</div><div class="metric-note">Oportunidades cadastradas</div></article>
+    <article class="metric"><div class="metric-top"><span>Vendas</span><span class="metric-icon">▤</span></div><div class="metric-value" id="count-vendas">…</div><div class="metric-note">Registros de vendas visíveis</div></article>
+    <article class="metric"><div class="metric-top"><span>Equipe</span><span class="metric-icon">♧</span></div><div class="metric-value" id="count-agents">…</div><div class="metric-note">Cadastros de agentes visíveis</div></article>
+  </section>
+  <section class="grid-main" id="estrutura">
+    <article class="panel"><h3>Estrutura do CRM</h3><p class="hint">Módulos previstos para a evolução incremental do sistema.</p><div class="module-list">
+      <div class="module"><span class="module-icon">♙</span><div><strong>Cadastro de clientes</strong><small>Ficha, contatos e documentos</small></div><span class="soon">Planejado</span></div>
+      <div class="module"><span class="module-icon">◎</span><div><strong>Prospecção e leads</strong><small>Funil, tarefas e retornos</small></div><span class="soon">Planejado</span></div>
+      <div class="module"><span class="module-icon">▤</span><div><strong>Propostas e contratos</strong><small>Etapas e acompanhamento</small></div><span class="soon">Planejado</span></div>
+      <div class="module"><span class="module-icon">☏</span><div><strong>Atendimento</strong><small>Conversas e histórico centralizado</small></div><span class="soon">Planejado</span></div>
+      <div class="module"><span class="module-icon">♧</span><div><strong>Equipe e permissões</strong><small>Perfis e escopo de acesso</small></div><span class="soon">Planejado</span></div>
+      <div class="module"><span class="module-icon">▥</span><div><strong>Financeiro e relatórios</strong><small>Indicadores e conciliação</small></div><span class="soon">Planejado</span></div>
+    </div></article>
+    <aside class="panel"><h3>Plano de execução</h3><p class="hint">Construção por etapas, sem interromper a operação.</p><div class="checks">
+      <div class="check"><span class="mark">✓</span><div><strong>Auditoria e arquitetura</strong><small>Mapeamento do sistema, dados e permissões.</small></div></div>
+      <div class="check"><span class="mark">✓</span><div><strong>Ambiente visual inicial</strong><small>Novo painel isolado, sem alterar a produção.</small></div></div>
+      <div class="check"><span class="mark">→</span><div><strong>Componentes e módulos</strong><small>Próxima etapa: clientes, leads e atendimento.</small></div></div>
+      <div class="check"><span class="mark">○</span><div><strong>Integrações externas</strong><small>New Corban e Meta após a validação do CRM.</small></div></div>
+    </div><div class="notice"><strong>Operação protegida:</strong> este painel é somente leitura. O sistema atual continua disponível e nenhuma informação de cliente é exibida aqui.</div></aside>
+  </section>
+  <div id="load-state" role="status">Validando sessão…</div>
+</main>
+</div>
+<script src="js/crm-v2.js"></script>
+</body></html>
