@@ -28,7 +28,7 @@ test('campos graváveis permanecem na lista de dados básicos', () => {
 
 test('conteúdo dinâmico é escapado antes de entrar no HTML', () => {
   assert.match(js, /function esc\(v\)/);
-  assert.match(js, /replace\\(\\/\\[[&<>"]/);
+  assert.match(js, /replace\(\/\[[&<>"]/);
   assert.match(js, /esc\(c\.nome/);
   assert.match(js, /esc\(c\.tel/);
 });
