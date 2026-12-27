@@ -115,3 +115,14 @@ test('linha do tempo usa somente operações vinculadas e não expõe campos fin
   assert.doesNotMatch(js, /v\.(cpf|valor|banco|obs|hist|matricula)/);
   assert.match(js, /Contatos, conversas e tarefas ainda não possuem vínculo confirmado/);
 });
+
+test('tarefas usam coleção isolada, vínculo por cliente e controle de perfil', () => {
+  assert.match(js, /collection\('crm_tasks'\)/);
+  assert.match(js, /clientId:c\.id/);
+  assert.match(js, /assignedAgentId:me\.funcao==='agente'/);
+  assert.match(js, /status:'pending'/);
+  assert.match(js, /status:'done'/);
+  assert.match(js, /function esc\(v\)/);
+  assert.match(js, /task-new/);
+  assert.match(js, /client-tasks/);
+});
