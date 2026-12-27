@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],stop=null,selected=null,canManage=false;
+var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],stop=null,salesStop=null,selected=null,canManage=false,salesAvailable=false;
 var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
 var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
@@ -20,11 +20,18 @@ function render(){
   return '<button class="client-row" type="button" data-client-id="'+esc(c.id)+'"><span class="client-avatar">'+esc((clean(c.nome)||'?').charAt(0).toUpperCase())+'</span><span class="client-main"><strong>'+esc(c.nome||'Cliente sem nome')+'</strong><small>'+esc(c.tel||'Telefone não informado')+(place?' · '+esc(place):'')+'</small></span><span class="client-convenio">'+esc(c.convenio||'Sem convênio')+'</span><span class="client-arrow">›</span></button>';
  }).join('');
 }
+function renderTimeline(c){
+ var host=$('client-timeline');if(!host)return;
+ if(!salesAvailable){host.innerHTML='<div class="timeline-empty">Histórico de operações indisponível para este perfil.</div>';return}
+ var items=salesRecords.filter(function(v){return clean(v.clienteId)===clean(c.id)}).sort(function(a,b){return clean(b.criado||b.data).localeCompare(clean(a.criado||a.data))});
+ if(!items.length){host.innerHTML='<div class="timeline-empty">Nenhuma operação vinculada a este cadastro foi encontrada. Contatos, conversas e tarefas ainda não possuem vínculo confirmado nesta etapa.</div>';return}
+ host.innerHTML='<ol class="client-timeline">'+items.map(function(v){var label=clean(v.produto)||'Operação';var status=clean(v.statusProp||v.status)||'Registro';var when=date(v.criado||v.data);return '<li class="timeline-event"><span class="timeline-dot"></span><div><strong>'+esc(label)+'</strong><small>'+esc(status)+' · '+esc(when)+'</small></div></li>'}).join('')+'</ol>';
+}
 function detail(c){
  if(!c){$('client-detail').hidden=true;return}
  var fieldsToShow=['nome','tel','email','cidade','uf','convenio','empresa','criado'];
- $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div>';
- $('client-detail').hidden=false;$('client-editor').hidden=true;
+ $('client-detail').innerHTML='<div class="detail-head"><div><div class="eyebrow">FICHA RESUMIDA</div><h3>'+esc(c.nome||'Cliente')+'</h3></div><button type="button" class="detail-close" id="detail-close" aria-label="Fechar ficha">×</button></div><div class="detail-grid">'+fieldsToShow.filter(function(k){return clean(c[k])}).map(function(k){return '<div class="detail-field"><small>'+esc(labels[k]||'Cadastro')+'</small><strong>'+esc(k==='criado'?date(c[k]):c[k])+'</strong></div>'}).join('')+'</div><div class="detail-actions">'+(c.tel?'<a class="contact-btn support" target="_blank" rel="noopener noreferrer" href="'+phoneUrl(c.tel)+'">Abrir WhatsApp</a>':'')+(canManage?'<button class="contact-btn support" type="button" id="client-edit">Editar cadastro</button>':'')+'<a class="contact-btn website" href="app.html">Abrir sistema atual</a></div><section class="timeline-panel"><div class="eyebrow">HISTÓRICO DO CLIENTE</div><h4>Linha do tempo</h4><div id="client-timeline" class="timeline-content">Carregando histórico…</div></section>';
+ renderTimeline(c);$('client-detail').hidden=false;$('client-editor').hidden=true;
  $('detail-close').addEventListener('click',function(){$('client-detail').hidden=true;selected=null});
  if(canManage)$('client-edit').addEventListener('click',function(){openEditor(c)});
 }
@@ -49,6 +56,7 @@ function openEditor(c){
 }
 function start(){
  if(!window.bahiaDB||!window.bahiaDB.collection){showState('Não foi possível iniciar a conexão com o banco.',true);return}
+ salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
  stop=window.bahiaDB.collection('clients').onSnapshot(function(snapshot){
   records=(snapshot.docs||[]).map(function(doc){var data=doc.data()||{};return Object.assign({},data,{id:doc.id})}).filter(function(c){return clean(c.nome)});
   showState('Dados carregados conforme as permissões do seu usuário.',false);render();
@@ -64,5 +72,5 @@ document.addEventListener('DOMContentLoaded',async function(){
   start();
  }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
 });
-window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop()});
+window.addEventListener('beforeunload',function(){if(typeof stop==='function')stop();if(typeof salesStop==='function')salesStop()});
 })();
