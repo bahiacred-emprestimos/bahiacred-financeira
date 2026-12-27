@@ -1,0 +1,27 @@
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)},tasks=[],clients={},canManage=false,role='',taskStop=null,clientStop=null,busy=false,available=false;
+function clean(v){return String(v==null?'':v).trim()}
+function esc(v){return clean(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function today(){var d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function fmt(v){var s=clean(v).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):s||'—'}
+function state(msg,error){$('agenda-state').textContent=msg;$('agenda-state').className='agenda-state'+(error?' error':'')}
+function statusOf(t){var s=clean(t.status)||'pending';if(s==='pending'&&clean(t.dueDate)<today())return 'late';return s}
+function filtered(){var q=clean($('agenda-search').value).toLocaleLowerCase('pt-BR'),filter=$('agenda-status').value,from=$('agenda-from').value,to=$('agenda-to').value;
+ return tasks.filter(function(t){var s=statusOf(t),name=clients[clean(t.clientId)]||'',hay=(clean(t.title)+' '+name).toLocaleLowerCase('pt-BR');return (!q||hay.includes(q))&& (filter==='all'||(filter==='open'&&(s==='pending'||s==='late'))||filter===s)&&(!from||clean(t.dueDate)>=from)&&(!to||clean(t.dueDate)<=to)}).sort(function(a,b){return clean(a.dueDate).localeCompare(clean(b.dueDate))||clean(a.title).localeCompare(clean(b.title),'pt-BR')})}
+function render(){var pending=tasks.filter(function(t){return statusOf(t)==='pending'}).length,late=tasks.filter(function(t){return statusOf(t)==='late'}).length,done=tasks.filter(function(t){return statusOf(t)==='done'}).length;
+ $('stat-pending').textContent=String(pending);$('stat-late').textContent=String(late);$('stat-done').textContent=String(done);$('stat-total').textContent=String(tasks.length);
+ var items=filtered();if(!items.length){$('agenda-list').innerHTML='<div class="agenda-empty">'+(available?'Nenhuma tarefa encontrada para os filtros selecionados.':'A agenda ainda não está disponível para este perfil.')+'</div>';return}
+ var groups={};items.forEach(function(t){var k=clean(t.dueDate)||'Sem data';(groups[k]||(groups[k]=[])).push(t)});
+ $('agenda-list').innerHTML=Object.keys(groups).sort().map(function(day){return '<section><h3 class="agenda-day">'+esc(day==='Sem data'?day:fmt(day))+' <small>'+groups[day].length+' tarefa(s)</small></h3>'+groups[day].map(function(t){var s=statusOf(t),done=s==='done',cancel=s==='cancelled',late=s==='late',client=clients[clean(t.clientId)]||'Cliente';return '<article class="agenda-task '+(late?'late ':'')+(done?'done':'')+'"><div class="agenda-task-main"><strong>'+esc(t.title||'Retorno')+'</strong><small>'+esc(client)+' · '+(late?'Atrasada':done?'Concluída':cancel?'Cancelada':'Pendente')+' · '+esc(fmt(t.dueDate))+'</small>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+'</div><a href="clientes-v2.html">Abrir clientes</a>'+(!done&&!cancel&&canManage?'<button type="button" data-complete="'+esc(t.id)+'">Concluir</button>':'')+'</article>'}).join('')+'</section>'}).join('');
+ $('agenda-list').querySelectorAll('[data-complete]').forEach(function(btn){btn.addEventListener('click',function(){complete(btn.getAttribute('data-complete'),btn)})});
+}
+async function complete(id,btn){if(busy||!canManage)return;busy=true;btn.disabled=true;try{var me=window.BAHIA_ME||{},stamp=new Date().toISOString();await window.bahiaDB.collection('crm_tasks').doc(id).update({status:'done',completedAt:stamp,updatedAt:stamp,updatedBy:me.uid||null});state('Tarefa concluída.',false)}catch(e){btn.disabled=false;state('Não foi possível concluir. Verifique a política de acesso às tarefas.',true)}finally{busy=false}}
+function start(){var me=window.BAHIA_ME||{};role=me.funcao||'';canManage=['admin','supervisao','agente'].includes(role);$('today-label').textContent='Hoje · '+fmt(today());
+ if(role==='financeiro'){$('agenda-list').innerHTML='<div class="agenda-empty">Seu perfil não possui acesso à agenda de tarefas.</div>';state('Acesso não autorizado para o perfil financeiro.',true);return}
+ taskStop=window.bahiaDB.collection('crm_tasks').onSnapshot(function(s){tasks=(s.docs||[]).map(function(d){return Object.assign({},d.data()||{},{id:d.id})});available=true;state('Agenda carregada conforme as permissões do seu usuário.',false);render()},function(){tasks=[];available=false;state('Tarefas indisponíveis. A política de acesso crm_tasks ainda precisa ser aplicada no banco.',true);render()});
+ clientStop=window.bahiaDB.collection('clients').onSnapshot(function(s){clients={};(s.docs||[]).forEach(function(d){var v=d.data()||{};clients[d.id]=clean(v.nome)||'Cliente'})},function(){clients={}});
+}
+window.addEventListener('beforeunload',function(){[taskStop,clientStop].forEach(function(fn){if(typeof fn==='function')try{fn()}catch(e){}})});
+window.addEventListener('DOMContentLoaded',async function(){['agenda-search','agenda-status','agenda-from','agenda-to'].forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});try{var user=await window.claude.use('user');if(!user)return;start()}catch(e){state('Não foi possível iniciar a agenda. Entre novamente no sistema.',true)}});
+})();
