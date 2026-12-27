@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded',async function(){
  $('client-list').addEventListener('click',function(e){var row=e.target.closest('[data-client-id]');if(!row)return;selected=records.find(function(c){return c.id===row.dataset.clientId});detail(selected)});
  try{
   var user=await window.claude.use('user');if(!user)return;
-  canManage=!!(user.canEdit&&user.canEdit());
+  canManage=!!(user.canManageClients&&user.canManageClients());
   if(canManage){$('client-new').hidden=false;$('access-tag').textContent='Edição: equipe';$('client-new').addEventListener('click',function(){openEditor(null)})}
   start();
  }catch(e){showState('Não foi possível validar sua sessão. Entre novamente no sistema.',true)}
