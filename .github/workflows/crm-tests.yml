@@ -22,6 +22,6 @@ jobs:
         with:
           node-version: 20
       - name: Executar testes automatizados do CRM
-        run: node --test tests/clientes-v2.test.js tests/agenda-v2.test.js
+        run: node --test tests/clientes-v2.test.js tests/agenda-v2.test.js tests/atendimento-v2.test.js
 
 # Testes automatizados dos módulos isolados do CRM.
