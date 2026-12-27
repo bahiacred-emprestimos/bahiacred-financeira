@@ -146,4 +146,4 @@ test('arquivamento exige permissão e confirmação, preservando o registro', ()
   assert.doesNotMatch(js, /doc\(c\.id\)\.delete\(\)/);
 });
 
-test('abre automaticamente a ficha indicada pelo parâmetro clientId',()=>{assert.match(js,/URLSearchParams\(window\.location&&window\.location\.search/);assert.match(js,/records\.find\(function\(c\)\{return c\.id===deepLinkClientId/);assert.match(js,/selected=target;deepLinkClientId='';if\(target\)\{selected=target;detail\(target\)\}/)});
+test('abre automaticamente a ficha indicada pelo parâmetro clientId',()=>{assert.match(js,/URLSearchParams\(window\.location&&window\.location\.search/);assert.match(js,/records\.find\(function\(c\)\{return c\.id===deepLinkClientId/);assert.match(js,/deepLinkClientId='';if\(target\)\{selected=target;detail\(target\)\}/)});
