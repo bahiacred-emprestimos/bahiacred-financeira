@@ -42,7 +42,7 @@ function openEditor(c){
   var btn=$('client-form').querySelector('[type=submit]');btn.disabled=true;$('editor-state').textContent='Salvando…';
   try{
    if(isEdit){await window.bahiaDB.collection('clients').doc(c.id).update(data)}
-   else{var id='cli_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);data.criado=today();await window.bahiaDB.collection('clients').doc(id).set(data)}
+   else{var id='cli_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);data.id=id;data.criado=today();await window.bahiaDB.collection('clients').doc(id).set(data)}
    $('editor-state').textContent='Cadastro salvo.';close();showState('Cadastro salvo com sucesso.',false);$('client-detail').hidden=true;
   }catch(err){btn.disabled=false;$('editor-state').textContent='Não foi possível salvar. O banco pode ter bloqueado a operação pelas permissões do usuário.';showState('Falha ao salvar cadastro. Nenhum dado foi confirmado.',true)}
  });
