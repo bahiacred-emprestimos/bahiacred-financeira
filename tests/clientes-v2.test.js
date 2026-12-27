@@ -6,6 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'clientes-v2.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'js/clientes-v2.js'), 'utf8');
+const rls = fs.readFileSync(path.join(root, 'supabase/migrations/20261226000000_clients_role_access.sql'), 'utf8');
 
 test('página carrega autenticação e gate antes do módulo', () => {
   assert.ok(html.indexOf('js/db-adapter.js') < html.indexOf('js/gate.js'));
@@ -19,7 +20,7 @@ test('edição depende do gate autenticado e exclui o perfil financeiro', () => 
   assert.match(js, /if\(!canManage\)\{\$\('editor-state'\)/);
 });
 
-test('campos graváveis permanecem na lista de dados básicos', () => {
+test('política RLS permite clientes somente a admin, supervisão e agente', () => {\n  assert.match(rls, /as restrictive[\\s\\S]*col <> 'clients'[\\s\\S]*admin[\\s\\S]*supervisao[\\s\\S]*agente/);\n  assert.match(rls, /with check[\\s\\S]*col <> 'clients'[\\s\\S]*admin[\\s\\S]*supervisao[\\s\\S]*agente/);\n  assert.match(rls, /create policy \\"clients agentes acesso\\"[\\s\\S]*fn_funcao\\(\\) = 'agente'/);\n});\n\ntest('campos graváveis permanecem na lista de dados básicos', () => {
   assert.match(js, /fields=\['nome','tel','email','cidade','uf','convenio','empresa'\]/);
   assert.match(js, /data\.criado=today\(\)/);
   assert.match(js, /doc\(c\.id\)\.update\(data\)/);
@@ -69,7 +70,7 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
     const window = {
       addEventListener() {},
       claude: { use: async () => ({ canManageClients: () => ['admin', 'supervisao', 'agente'].includes(role) }) },
-      bahiaDB: { collection: () => ({ onSnapshot: (cb) => { cb({ docs }); return () => {}; } }) }
+      bahiaDB: { collection: () => ({ onSnapshot: (cb, onError) => { if (role === 'financeiro') { onError(new Error('RLS bloqueou clients')); } else { cb({ docs }); } return () => {}; } }) }
     };
     vm.runInNewContext(js, { document, window, console, Date, Math, String, Object });
     await document.ready();
@@ -94,5 +95,5 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
 
   const finance = await boot('financeiro');
   assert.equal(finance.el('client-new').hidden, true);
-  assert.equal(finance.el('access-tag').textContent, 'Somente leitura');
+  assert.equal(finance.el('access-tag').textContent, 'Somente leitura');\n  assert.equal(finance.el('client-count').textContent, '—');\n  assert.match(finance.el('client-state').textContent, /não tem permissão para consultar/);\n  assert.equal(finance.el('client-list').innerHTML, '');
 });
