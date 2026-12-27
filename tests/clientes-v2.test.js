@@ -20,7 +20,13 @@ test('edição depende do gate autenticado e exclui o perfil financeiro', () => 
   assert.match(js, /if\(!canManage\)\{\$\('editor-state'\)/);
 });
 
-test('política RLS permite clientes somente a admin, supervisão e agente', () => {\n  assert.match(rls, /as restrictive[\\s\\S]*col <> 'clients'[\\s\\S]*admin[\\s\\S]*supervisao[\\s\\S]*agente/);\n  assert.match(rls, /with check[\\s\\S]*col <> 'clients'[\\s\\S]*admin[\\s\\S]*supervisao[\\s\\S]*agente/);\n  assert.match(rls, /create policy \\"clients agentes acesso\\"[\\s\\S]*fn_funcao\\(\\) = 'agente'/);\n});\n\ntest('campos graváveis permanecem na lista de dados básicos', () => {
+test('política RLS permite clientes somente a admin, supervisão e agente', () => {
+  assert.match(rls, /as restrictive[\s\S]*col <> 'clients'[\s\S]*admin[\s\S]*supervisao[\s\S]*agente/);
+  assert.match(rls, /with check[\s\S]*col <> 'clients'[\s\S]*admin[\s\S]*supervisao[\s\S]*agente/);
+  assert.match(rls, /create policy \"clients agentes acesso\"[\s\S]*fn_funcao\(\) = 'agente'/);
+});
+
+test('campos graváveis permanecem na lista de dados básicos', () => {
   assert.match(js, /fields=\['nome','tel','email','cidade','uf','convenio','empresa'\]/);
   assert.match(js, /data\.criado=today\(\)/);
   assert.match(js, /doc\(c\.id\)\.update\(data\)/);
@@ -95,5 +101,8 @@ test('execução simulada: carrega lista, filtra e respeita perfil admin', async
 
   const finance = await boot('financeiro');
   assert.equal(finance.el('client-new').hidden, true);
-  assert.equal(finance.el('access-tag').textContent, 'Somente leitura');\n  assert.equal(finance.el('client-count').textContent, '—');\n  assert.match(finance.el('client-state').textContent, /não tem permissão para consultar/);\n  assert.equal(finance.el('client-list').innerHTML, '');
+  assert.equal(finance.el('access-tag').textContent, 'Somente leitura');
+  assert.equal(finance.el('client-count').textContent, '—');
+  assert.match(finance.el('client-state').textContent, /não tem permissão para consultar/);
+  assert.equal(finance.el('client-list').innerHTML, '');
 });
