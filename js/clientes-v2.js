@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],agentRecords=[],stop=null,salesStop=null,taskStop=null,agentStop=null,selected=null,canManage=false,clientBusy=false,salesAvailable=false,tasksAvailable=false,agentsAvailable=false,taskBusy=false;
+var $=function(id){return document.getElementById(id)},records=[],salesRecords=[],taskRecords=[],agentRecords=[],stop=null,salesStop=null,taskStop=null,agentStop=null,selected=null,canManage=false,clientBusy=false,salesAvailable=false,tasksAvailable=false,agentsAvailable=false,taskBusy=false,deepLinkClientId=(function(){try{return new URLSearchParams(window.location&&window.location.search||'').get('clientId')||''}catch(e){return ''}})();
 var labels={nome:'Nome completo',tel:'Celular / WhatsApp',email:'E-mail',cidade:'Cidade',uf:'Estado',convenio:'Convênio',empresa:'Empresa / órgão'};
 var fields=['nome','tel','email','cidade','uf','convenio','empresa'];
 function clean(v){return String(v==null?'':v).trim()}
@@ -122,7 +122,7 @@ function start(){
  salesStop=window.bahiaDB.collection('vendas').onSnapshot(function(snapshot){salesRecords=(snapshot.docs||[]).map(function(doc){return Object.assign({},doc.data()||{},{id:doc.id})});salesAvailable=true;if(selected)renderTimeline(selected)},function(){salesRecords=[];salesAvailable=false;if(selected)renderTimeline(selected)});
  stop=window.bahiaDB.collection('clients').onSnapshot(function(snapshot){
   records=(snapshot.docs||[]).map(function(doc){var data=doc.data()||{};return Object.assign({},data,{id:doc.id})}).filter(function(c){return clean(c.nome)});
-  showState('Dados carregados conforme as permissões do seu usuário.',false);render();
+  showState('Dados carregados conforme as permissões do seu usuário.',false);render();if(deepLinkClientId){var target=records.find(function(c){return c.id===deepLinkClientId&&c.crmArquivado!==true});deepLinkClientId='';if(target){selected=target;detail(target)}else{showState('O cliente vinculado não foi encontrado ou não está disponível para seu perfil.',true)}}
  },function(){records=[];$('client-count').textContent='—';showState('Seu perfil não tem permissão para consultar esta base ou houve falha de conexão.',true);$('client-list').innerHTML=''});
 }
 document.addEventListener('DOMContentLoaded',async function(){
