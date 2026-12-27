@@ -21,7 +21,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Executar testes do módulo de clientes
-        run: node --test tests/clientes-v2.test.js
+      - name: Executar testes automatizados do CRM
+        run: node --test tests/clientes-v2.test.js tests/agenda-v2.test.js
 
-# Reexecuta a homologação automatizada após correção dos testes.
+# Testes automatizados dos módulos isolados do CRM.
