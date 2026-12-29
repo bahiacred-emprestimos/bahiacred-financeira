@@ -133,9 +133,17 @@
     return (r.data || []).map(function (x) { return {id:x.id,nome:String((x.data||{}).nome||''),tel:String((x.data||{}).tel||''),fone:String((x.data||{}).fone||'')}; });
   };
   db.listSalesForClient = async function (clientId) {
-    var r = await sb.from('docs').select('id,data').eq('col','vendas').eq('data->>clienteId',String(clientId));
+    var client = await sb.from('docs').select('id,data').eq('col','clients').eq('id',String(clientId)).maybeSingle();
+    if (client.error) throw client.error;
+    if (!client.data) throw new Error('Cadastro de cliente não encontrado.');
+    var cpf = String((client.data.data||{}).cpf||'').replace(/\\D/g,'');
+    var r = await sb.from('docs').select('id,data').eq('col','vendas');
     if (r.error) throw r.error;
-    return (r.data || []).map(function (x) { return Object.assign({}, x.data || {}, { id: x.id }); });
+    return (r.data || []).map(function (x) { return Object.assign({}, x.data || {}, { id: x.id }); })
+      .filter(function (p) {
+        var saleCpf=String(p.cpf||'').replace(/\\D/g,'');
+        return String(p.clienteId||'')===String(clientId) || (!!cpf && cpf.length===11 && saleCpf===cpf);
+      }).map(function(p){p._needsClientLink=String(p.clienteId||'')!==String(clientId);return p;});
   };
   db.attachProposalEvidence = async function (proposal, clientId, blob, details) {
     if (!proposal || !proposal.id || !clientId || !blob) throw new Error('Proposta, cliente e arquivo são obrigatórios.');
@@ -147,6 +155,18 @@
     var agentId = String(proposal.agenteId || '');
     if (!agentId) throw new Error('A operação não possui agente responsável vinculado.');
     if (pr.data.funcao === 'agente' && String(pr.data.agent_id || '') !== agentId) throw new Error('Esta operação não pertence ao seu acesso.');
+    var saleRow=await sb.from('docs').select('data').eq('col','vendas').eq('id',String(proposal.id)).single();
+    var clientRow=await sb.from('docs').select('data').eq('col','clients').eq('id',String(clientId)).single();
+    if(saleRow.error||clientRow.error)throw new Error('Não foi possível validar o vínculo entre cliente e operação.');
+    var saleData=saleRow.data.data||{},clientData=clientRow.data.data||{};
+    if(String(saleData.clienteId||'')!==String(clientId)){
+      var saleCpf=String(saleData.cpf||'').replace(/\\D/g,''),clientCpf=String(clientData.cpf||'').replace(/\\D/g,'');
+      if(!saleCpf||saleCpf.length!==11||saleCpf!==clientCpf)throw new Error('O CPF da operação não confere com o cadastro selecionado. Nenhum vínculo foi alterado.');
+      if(!['admin','supervisao','financeiro'].includes(pr.data.funcao))throw new Error('Esta operação antiga precisa ser vinculada pelo administrador antes do anexo.');
+      var linked=Object.assign({},saleData,{clienteId:String(clientId)});
+      var linkResult=await sb.from('docs').update({data:linked,updated_at:new Date().toISOString()}).eq('col','vendas').eq('id',String(proposal.id));
+      if(linkResult.error)throw linkResult.error;
+    }
     var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ev_' + Date.now() + '_' + Math.random().toString(36).slice(2));
     var path = agentId + '/' + String(proposal.id) + '/' + id + '.pdf';
     var bytes = await blob.arrayBuffer();
