@@ -118,6 +118,12 @@ O CRM também deve manter uma agenda inteligente de aniversários para fortalece
 - Evitar lembretes duplicados no mesmo dia; manter histórico anual de contatos de aniversário.
 - Se a data de nascimento estiver ausente ou incompleta, não estimar: sinalizar cadastro pendente.
 
+### Implementação inicial no CRM
+- O painel geral possui visões de aniversariantes do dia e do mês.
+- O cadastro de clientes aceita data de nascimento no campo dataNascimento e consulta também os campos legados nascimento/data_nascimento para compatibilidade.
+- O atalho abre o WhatsApp com uma mensagem personalizada preenchida; o operador revisa e confirma o envio.
+- O registro persistente de mensagem enviada e a integração automatizada com canal oficial permanecem etapas futuras, dependentes da validação de permissões e do conector de mensagens.
+
 ### Mensagem de aniversário
 - Disponibilizar mensagem pronta, acolhedora e personalizável, usando o primeiro nome do cliente quando disponível.
 - Permitir editar a mensagem antes do envio e registrar o resultado do contato.
