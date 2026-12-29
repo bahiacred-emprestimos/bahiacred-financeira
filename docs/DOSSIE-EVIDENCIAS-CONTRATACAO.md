@@ -87,7 +87,7 @@ Aceitar, conforme limites definidos no backend: PDF, JPG/JPEG, PNG, WEBP, MP3, M
 - O PDF de conversa é gerado a partir das mensagens textuais atualmente disponíveis no CRM; anexos de mídia originais não são incorporados automaticamente.
 - A data/hora e o nome do remetente são preservados quando existem na origem; não são reconstruídos quando faltam.
 - A trilha registra anexação, visualização e solicitação de download. A gestão de retenção e descarte ainda precisa de evolução.
-- A lista de operações depende de a venda ter `clienteId` e `agenteId` coerentes. Registros antigos sem vínculo precisam ser corrigidos pelo operador antes da anexação.
+- Operações antigas sem `clienteId` podem ser localizadas por correspondência exata de CPF. O vínculo é gravado somente após seleção explícita da operação e validação de CPF no backend do CRM; operações sem CPF correspondente ou sem agente responsável continuam bloqueadas.
 - A pré-visualização Vercel ainda não foi publicada porque a conta conectada não tem permissão para criar o projeto de preview.
 
 Não utilizar o dossiê como garantia isolada de validade jurídica.
