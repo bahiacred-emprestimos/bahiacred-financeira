@@ -38,7 +38,7 @@ Usar o Chatwoot Community Edition como central omnichannel de conversas e manter
 
 - **GitHub Pages:** não serve para hospedar Chatwoot; é apenas estático.
 - **Render Free:** inadequado para produção: serviços dormem após inatividade, não têm disco persistente no plano gratuito e o Postgres gratuito expira.
-- **Oracle Cloud Always Free:** candidato para teste/pequena instalação, com limites gratuitos de compute e armazenamento; capacidade pode não estar disponível e instâncias ociosas podem ser recuperadas. Não tratar como SLA de produção.
+- **Oracle Cloud Always Free:** candidato apenas após confirmação de elegibilidade. A FAQ oficial atual informa que o Free Trial de US$ 300 não está disponível para contas individuais no Brasil e orienta procurar Oracle Sales/Cloud Support para adesão ao Free Tier. Não presumir que o cadastro self-service será aprovado. Recursos Always Free têm limites, capacidade variável e podem sofrer recuperação por inatividade; não tratar como SLA de produção.
 - O Chatwoot exige uma stack persistente (web, workers, PostgreSQL e Redis). A documentação atual recomenda dimensionamento de produção superior ao de um serviço web gratuito básico.
 
 ## Canais
@@ -61,7 +61,7 @@ Usar o Chatwoot Community Edition como central omnichannel de conversas e manter
 ## Bloqueios atuais
 
 - Computadores registrados no Desktop Commander estão offline; não foi possível executar instalação local.
-- Não há evidência de conta/VM Oracle já provisionada.
+- Não há conta/VM Oracle provisionada. Para usuário individual no Brasil, confirmar com Oracle Sales/Cloud Support o caminho de adesão ao Free Tier antes de iniciar cadastro; a promoção de teste de US$ 300 não está disponível para contas individuais brasileiras.
 - Não foram fornecidos nem configurados acessos Meta/Chatwoot.
 - Nenhum canal foi conectado e nenhum dado de cliente foi migrado.
 
