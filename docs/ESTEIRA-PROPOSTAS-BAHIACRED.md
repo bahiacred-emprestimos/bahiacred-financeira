@@ -1,3 +1,5 @@
+> **Status:** esta especificação anterior foi substituída, para a etapa de digitação, pelo módulo independente `digitacao-v3.html` e pela especificação `docs/ESPECIFICACAO-DIGITACAO-V3.md`. O conteúdo abaixo permanece como histórico de decisões gerais da esteira e de pós-venda; não deve ser usado como roteiro de implementação da nova tela de digitação.
+
 # Esteira de propostas — BahiaCred
 
 ## Objetivo
