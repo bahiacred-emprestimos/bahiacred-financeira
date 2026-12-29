@@ -24,10 +24,21 @@ async function exportConversationPdf(){
  if(!list.length){$('send-state').textContent='Não há mensagens para exportar.';return}
  $('send-state').textContent='Localizando as operações deste cliente…';$('send-state').className='send-state';
  try{
-  var sales=await window.bahiaDB.listSalesForClient(c.clienteId);
-  if(!sales.length){$('send-state').textContent='Não encontrei proposta/contrato vinculado a este cadastro. O PDF não foi criado nem enviado.';$('send-state').className='send-state error';return}
-  var sel=$('evidence-proposal');sel.innerHTML='<option value="">Selecione uma operação</option>'+sales.map(function(p,i){return '<option value="'+i+'">'+escapeHtml(proposalLabel(p))+'</option>'}).join('');
-  $('evidence-help').textContent='Cliente: '+(c.nome||'não informado')+' · '+sales.length+' operação(ões) encontrada(s). O arquivo será salvo diretamente no dossiê privado.';
+  var clients=await window.bahiaDB.listClientsForEvidence();
+  var clientSel=$('evidence-client'),sel=$('evidence-proposal'),sales=[];
+  clientSel.innerHTML='<option value="">Selecione o cliente</option>'+clients.map(function(p){return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml((p.nome||'Cliente sem nome')+(p.tel?' · '+p.tel:''))+'</option>'}).join('');
+  if(c.clienteId)clientSel.value=String(c.clienteId);
+  async function refreshSales(clientId){
+   sel.disabled=true;sel.innerHTML='<option value="">Carregando operações…</option>';sales=[];
+   if(!clientId){sel.innerHTML='<option value="">Selecione primeiro o cliente</option>';return}
+   sales=await window.bahiaDB.listSalesForClient(clientId);
+   sel.innerHTML='<option value="">Selecione uma operação</option>'+sales.map(function(p,i){return '<option value="'+i+'">'+escapeHtml(proposalLabel(p))+'</option>'}).join('');
+   sel.disabled=!sales.length;
+   if(!sales.length)sel.innerHTML='<option value="">Nenhuma operação vinculada a este cadastro</option>';
+  }
+  await refreshSales(clientSel.value);
+  clientSel.onchange=function(){refreshSales(clientSel.value).catch(function(e){$('evidence-state').textContent=e.message||'Falha ao localizar operações.'})};
+  $('evidence-help').textContent=c.clienteId?'Confira o cadastro e selecione a operação.':'Esta conversa ainda não tem cliente vinculado. Selecione o cadastro correto para continuar.';
   $('evidence-dialog').showModal();
   $('evidence-confirm').onclick=async function(){
    var index=Number(sel.value);if(sel.value===''||!sales[index]){$('evidence-state').textContent='Selecione uma operação.';return}
@@ -35,7 +46,9 @@ async function exportConversationPdf(){
    try{
     var blob=buildConversationPdf(c,list);
     var name='conversa-'+String(c.fone||c.id).replace(/[^0-9a-z-]/gi,'')+'-'+new Date().toISOString().slice(0,10)+'.pdf';
-    var saved=await window.bahiaDB.attachProposalEvidence(sales[index],c.clienteId,blob,{chatId:c.chat||c.id,originalName:name,description:'Histórico de atendimento WhatsApp — '+(c.nome||'Cliente')});
+    var chosenClient=clientSel.value;
+    var saved=await window.bahiaDB.attachProposalEvidence(sales[index],chosenClient,blob,{chatId:c.chat||c.id,originalName:name,description:'Histórico de atendimento WhatsApp — '+(c.nome||'Cliente')});
+    if(!c.clienteId){await window.bahiaDB.collection('wa_chats').doc(c.id).update({clienteId:chosenClient,clienteVinculadoEm:new Date().toISOString()});c.clienteId=chosenClient;}
     $('evidence-dialog').close();$('send-state').textContent='PDF anexado ao dossiê da operação '+(sales[index].ade||sales[index].id)+'. Hash SHA-256 registrado.';$('send-state').className='send-state';
    }catch(e){$('evidence-state').textContent=(e&&e.message)||'Não foi possível anexar o PDF.';$('evidence-state').className='send-state error'}
    finally{$('evidence-confirm').disabled=false}
