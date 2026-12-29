@@ -48,3 +48,18 @@ Combinação sem perfil não deve gerar campos presumidos. Deve permanecer indis
 3. Criar camada backend segura e trilha de auditoria.
 4. Testar primeiro em sandbox/homologação ou simulação=true.
 5. Habilitar envio real somente após autorização explícita e validação de cada banco.
+
+## Segunda entrega — vínculo de cliente e payload local
+
+- A tela consulta a coleção `clients` respeitando a sessão e as políticas de leitura existentes.
+- É possível selecionar um cliente cadastrado; os campos pessoais disponíveis são copiados para a ficha sem substituir valores por inferências.
+- A ficha do cliente ganhou o atalho “Iniciar digitação”, que abre o módulo com `clientId`.
+- O módulo expõe `window.BahiaDigitacao.carregarOferta(oferta)` e escuta o evento `bahia:oferta-selecionada`. A oferta deve ser o objeto original retornado pela simulação escolhida, com IDs e metadados preservados.
+- `window.BahiaDigitacao.montarPayload()` monta localmente o objeto `{produto,banco,dados}` para futura chamada ao adaptador. Não faz chamada de rede.
+- O projeto ainda não possui, nesta branch, um fluxo de simulação CRM que selecione e entregue automaticamente uma oferta ao módulo. Portanto, o vínculo do cliente está funcional; a entrega automática da oferta depende da integração com a etapa de simulação, que deve chamar `carregarOferta` ou emitir o evento acima.
+- Os dados não são gravados nem guardados em armazenamento persistente pelo novo módulo.
+
+## Validação técnica
+- Sintaxe do JavaScript do módulo validada após as alterações.
+- Não foram criadas migrations, funções de backend, segredos, nem alterações de RLS.
+- Nenhuma proposta real foi digitada ou transmitida.
