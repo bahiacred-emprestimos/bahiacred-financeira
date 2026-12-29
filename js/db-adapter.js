@@ -179,7 +179,7 @@
   db.openProposalEvidence = async function (item, eventType) {
     var auth = await sb.auth.getUser();
     if (auth.error || !auth.data.user) throw new Error('Sessão expirada.');
-    var r = await sb.storage.from('dossie-evidencias').createSignedUrl(item.storage_path,120);
+    var r = await sb.storage.from('dossie-evidencias').createSignedUrl(item.storage_path,120,eventType==='downloaded'?{download:item.original_name}:undefined);
     if (r.error) throw r.error;
     var ev = await sb.from('proposal_evidence_events').insert({evidence_id:item.id,proposal_id:item.proposal_id,event_type:eventType||'viewed',actor_id:auth.data.user.id,details:{}});
     if (ev.error) throw ev.error;
