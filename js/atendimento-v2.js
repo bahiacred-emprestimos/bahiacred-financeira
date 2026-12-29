@@ -16,26 +16,54 @@ function renderMessages(){var c=chatById(selected);if(!c)return;var list=message
  $('message-list').innerHTML=list.length?list.map(function(m){var outgoing=m.direcao==='saida'||m.status==='pendente'||m.status==='enviada'||m.status==='erro';return '<article class="message-bubble '+(outgoing?'out':'')+'"><p>'+esc(m.texto||'')+'</p><small>'+esc(time(m.ts||m.criadoEm||m.enviadaEm))+(m.status==='pendente'?' · Na fila':m.status==='erro'?' · Falha no envio':m.status==='enviada'?' · Enviada':'')+'</small></article>'}).join(''):'<div class="inbox-empty">Nenhuma mensagem encontrada para esta conversa.</div>';
  $('message-list').scrollTop=$('message-list').scrollHeight;
 }
-function exportConversationPdf(){
+function proposalLabel(p){return [p.banco||'Banco não informado',p.produto||'Operação',p.ade?'ADE '+p.ade:'',p.statusProp||p.status||''].filter(Boolean).join(' · ')}
+async function exportConversationPdf(){
  var c=chatById(selected);if(!c)return;
- var key=clean(c.chat||c.id);
- var list=messages.filter(function(m){return clean(m.chat)===key}).concat(outbox.filter(function(m){return clean(m.chat)===key})).sort(function(a,b){return clean(a.ts||a.criadoEm||a.enviadaEm).localeCompare(clean(b.ts||b.criadoEm||b.enviadaEm))});
+ if(!c.clienteId){$('send-state').textContent='Esta conversa ainda não está vinculada a um cadastro de cliente. Faça o vínculo do cliente antes de anexar evidências.';$('send-state').className='send-state error';return}
+ var list=messages.filter(function(m){return clean(m.chat)===clean(c.chat||c.id)}).concat(outbox.filter(function(m){return clean(m.chat)===clean(c.chat||c.id)&&(m.status==='pendente'||m.status==='erro')})).sort(function(a,b){return clean(a.ts||a.criadoEm||a.enviadaEm).localeCompare(clean(b.ts||b.criadoEm||b.enviadaEm))});
  if(!list.length){$('send-state').textContent='Não há mensagens para exportar.';return}
- var rows=list.map(function(m){
+ $('send-state').textContent='Localizando as operações deste cliente…';$('send-state').className='send-state';
+ try{
+  var sales=await window.bahiaDB.listSalesForClient(c.clienteId);
+  if(!sales.length){$('send-state').textContent='Não encontrei proposta/contrato vinculado a este cadastro. O PDF não foi criado nem enviado.';$('send-state').className='send-state error';return}
+  var sel=$('evidence-proposal');sel.innerHTML='<option value="">Selecione uma operação</option>'+sales.map(function(p,i){return '<option value="'+i+'">'+escapeHtml(proposalLabel(p))+'</option>'}).join('');
+  $('evidence-help').textContent='Cliente: '+(c.nome||'não informado')+' · '+sales.length+' operação(ões) encontrada(s). O arquivo será salvo diretamente no dossiê privado.';
+  $('evidence-dialog').showModal();
+  $('evidence-confirm').onclick=async function(){
+   var index=Number(sel.value);if(sel.value===''||!sales[index]){$('evidence-state').textContent='Selecione uma operação.';return}
+   $('evidence-confirm').disabled=true;$('evidence-state').textContent='Preparando PDF e anexando ao dossiê…';
+   try{
+    var blob=buildConversationPdf(c,list);
+    var name='conversa-'+String(c.fone||c.id).replace(/[^0-9a-z-]/gi,'')+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+    var saved=await window.bahiaDB.attachProposalEvidence(sales[index],c.clienteId,blob,{chatId:c.chat||c.id,originalName:name,description:'Histórico de atendimento WhatsApp — '+(c.nome||'Cliente')});
+    $('evidence-dialog').close();$('send-state').textContent='PDF anexado ao dossiê da operação '+(sales[index].ade||sales[index].id)+'. Hash SHA-256 registrado.';$('send-state').className='send-state';
+   }catch(e){$('evidence-state').textContent=(e&&e.message)||'Não foi possível anexar o PDF.';$('evidence-state').className='send-state error'}
+   finally{$('evidence-confirm').disabled=false}
+  };
+ }catch(e){$('send-state').textContent=(e&&e.message)||'Não foi possível localizar as operações.';$('send-state').className='send-state error'}
+}
+function buildConversationPdf(c,list){
+ if(!window.jspdf||!window.jspdf.jsPDF)throw new Error('O gerador de PDF não carregou. Atualize a página e tente novamente.');
+ var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pageW=210,margin=16,y=18;
+ function textLine(txt,size,bold,color){pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);if(color)pdf.setTextColor.apply(pdf,color);var lines=pdf.splitTextToSize(String(txt||''),pageW-margin*2);lines.forEach(function(line){if(y>278){pdf.addPage();y=18}pdf.text(line,margin,y);y+=size*.48+1.8})}
+ textLine('BAHIACRED SOLUÇÕES FINANCEIRAS',9,true,[7,20,91]);y+=2;
+ textLine('Registro de conversa — WhatsApp',16,true,[7,20,91]);y+=2;
+ textLine('Cliente: '+(c.nome||'Não informado'),10,true,[35,43,60]);
+ textLine('Telefone: '+(c.fone||'Não informado'),9,false,[80,88,105]);
+ textLine('Exportado em: '+new Date().toLocaleString('pt-BR')+' | Mensagens: '+list.length,9,false,[80,88,105]);y+=5;
+ list.forEach(function(m){
+  if(y>264){pdf.addPage();y=18}
   var outgoing=m.direcao==='saida'||m.status==='pendente'||m.status==='enviada'||m.status==='erro';
-  var who=outgoing?'BahiaCred / atendente':(c.nome||'Cliente');
+  var who=outgoing?(m.atendente||'BahiaCred / atendente'):(m.nomeContato||c.nome||'Cliente');
   var stamp=m.ts||m.criadoEm||m.enviadaEm||'';
   var d=stamp?new Date(stamp):null;
   var when=d&&!isNaN(d.getTime())?d.toLocaleString('pt-BR'):'Data não disponível na origem';
   var status=m.status==='pendente'?' · Na fila':m.status==='erro'?' · Falha no envio':m.status==='enviada'?' · Enviada':'';
-  return '<article><header>'+escapeHtml(who)+'</header><time>'+escapeHtml(when+status)+'</time><p>'+escapeHtml(m.texto||m.text||'[Mensagem sem conteúdo textual]')+'</p></article>';
- }).join('');
- var title='Registro de conversa - '+(c.nome||c.fone||'Cliente');
- var doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>@page{size:A4;margin:18mm}body{font:12px Arial,sans-serif;color:#18213b}h1{font-size:19px;margin:0 0 6px} .meta{color:#59627a;font-size:10px;margin-bottom:18px}article{border:1px solid #dce1eb;border-radius:7px;padding:9px 11px;margin:0 0 9px;break-inside:avoid}article header{font-weight:bold;margin-bottom:4px}time{font-size:9px;color:#68738a}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;line-height:1.45}.notice{font-size:9px;color:#59627a;margin-top:18px;border-top:1px solid #dce1eb;padding-top:8px}@media print{body{print-color-adjust:exact}}</style></head><body><h1>'+escapeHtml(title)+'</h1><div class="meta">Telefone: '+escapeHtml(c.fone||'Não informado')+' · Exportado em '+escapeHtml(new Date().toLocaleString('pt-BR'))+' · Mensagens: '+list.length+'</div>'+rows+'<div class="notice">Exportação gerada a partir dos registros disponíveis no CRM. O conteúdo original da conversa não foi alterado. Mensagens sem data válida na origem são identificadas como “Data não disponível na origem”. Este documento, isoladamente, não certifica autoria, entrega ou validade jurídica.</div><script>window.addEventListener("load",function(){window.print()})<\/script></body></html>';
- var win=window.open('','_blank');if(!win){$('send-state').textContent='O navegador bloqueou a janela. Permita pop-ups para gerar o PDF.';$('send-state').className='send-state error';return}
- win.document.open();win.document.write(doc);win.document.close();
- $('send-state').textContent='Conversa preparada. Na impressão, escolha “Salvar como PDF”. O anexo automático à proposta ainda depende da área segura de evidências.';
- $('send-state').className='send-state';
+  textLine(who+' — '+when+status,8,true,outgoing?[174,75,0]:[7,20,91]);
+  textLine(m.texto||m.text||'[Mensagem sem conteúdo textual]',9,false,[35,43,60]);y+=3;
+ });
+ y+=3;textLine('Documento gerado a partir dos registros disponíveis no CRM. O histórico original não foi alterado. Datas ausentes na origem permanecem identificadas como indisponíveis. Este arquivo não certifica, isoladamente, autoria, entrega ou validade jurídica.',7,false,[90,96,110]);
+ return pdf.output('blob');
 }
 function escapeHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function agentOptions(c){return '<option value="">Sem responsável</option>'+agents.map(function(a){return '<option value="'+esc(a.id)+'" '+(clean(c.agenteId)===clean(a.id)?'selected':'')+'>'+esc(a.nome||'Agente')+'</option>'}).join('')}
@@ -53,7 +81,7 @@ function start(){var me=window.BAHIA_ME||{};role=me.funcao||'';myAgent=clean(me.
 }
 window.addEventListener('beforeunload',function(){stops.forEach(function(fn){if(typeof fn==='function')try{fn()}catch(e){}})});
 window.addEventListener('DOMContentLoaded',async function(){
- $('chat-search').addEventListener('input',renderChats);$('chat-filter').addEventListener('change',renderChats);$('message-form').addEventListener('submit',sendMessage);$('export-chat-pdf').addEventListener('click',exportConversationPdf);
+ $('chat-search').addEventListener('input',renderChats);$('chat-filter').addEventListener('change',renderChats);$('message-form').addEventListener('submit',sendMessage);$('export-chat-pdf').addEventListener('click',exportConversationPdf);$('evidence-cancel').addEventListener('click',function(){$('evidence-dialog').close()});
  $('chat-status').addEventListener('change',function(){updateChat({status:$('chat-status').value,updatedAt:new Date().toISOString()})});
  $('chat-agent').addEventListener('change',function(){updateChat({agenteId:$('chat-agent').value||null,updatedAt:new Date().toISOString()})});
  $('claim-chat').addEventListener('click',function(){if(myAgent)updateChat({agenteId:myAgent,status:'Em atendimento',updatedAt:new Date().toISOString()})});
