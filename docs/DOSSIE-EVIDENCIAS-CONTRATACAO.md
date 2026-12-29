@@ -75,5 +75,19 @@ Aceitar, conforme limites definidos no backend: PDF, JPG/JPEG, PNG, WEBP, MP3, M
 4. **Consulta e exportação:** visualização controlada e exportação do dossiê com índice/cronologia.
 5. **Testes:** testar isolamento entre lojas, acesso negado a usuários sem permissão, formatos inválidos, arquivos grandes, expiração de URLs e trilha de auditoria.
 
-## Estado atual
-Esta especificação documenta o requisito e o desenho funcional. A interface de anexos, o bucket privado, as tabelas, as políticas RLS e a trilha de auditoria ainda não foram implementados. Não enviar documentos reais até a persistência e o controle de acesso estarem implementados e testados.
+## Estado atual — etapa implementada
+- Bucket privado `dossie-evidencias`, limite de 25 MB e tipos de arquivo permitidos configurados.
+- Tabela `proposal_evidence` com metadados, SHA-256, vínculo à proposta/cliente/agente e política RLS.
+- Tabela `proposal_evidence_events` para registrar anexação e abertura de evidências.
+- Políticas de Storage para acesso por função e escopo do agente; sem acesso público e sem política de exclusão.
+- Central de Atendimento com ação **Gerar PDF e anexar**, seleção explícita do cliente quando a conversa ainda não está vinculada e seleção da operação correspondente.
+- Página **Dossiê de evidências** para consultar operações e abrir PDFs por URL assinada de curta duração.
+
+### Limitações ainda identificadas
+- O PDF de conversa é gerado a partir das mensagens textuais atualmente disponíveis no CRM; anexos de mídia originais não são incorporados automaticamente.
+- A data/hora e o nome do remetente são preservados quando existem na origem; não são reconstruídos quando faltam.
+- A trilha atual registra anexação e abertura do documento. Eventos de download e gestão de retenção ainda precisam de evolução.
+- A lista de operações depende de a venda ter `clienteId` e `agenteId` coerentes. Registros antigos sem vínculo precisam ser corrigidos pelo operador antes da anexação.
+- A pré-visualização Vercel ainda não foi publicada porque a conta conectada não tem permissão para criar o projeto de preview.
+
+Não utilizar o dossiê como garantia isolada de validade jurídica.
