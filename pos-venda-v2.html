@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07145b"><title>BahiaCred CRM | Pós-venda</title>
+<link rel="stylesheet" href="css/crm-v2.css"><link rel="stylesheet" href="css/pos-venda-v2.css">
+<script src="js/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/db-adapter.js"></script><script src="js/gate.js"></script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand brand-logo"><a href="crm-v2.html" aria-label="BahiaCred - painel"><img src="https://gcdn.picsart.com/picsart-mcp/600f1d15-8f78-4814-b63f-728278e27653.webp" alt="BahiaCred Soluções Financeiras"></a></div>
+ <div class="nav-label">Workspace</div><nav class="nav" aria-label="Navegação principal">
+  <a href="crm-v2.html"><span class="ico">▦</span>Painel geral</a><a href="clientes-v2.html"><span class="ico">♙</span>Clientes</a><a href="agenda-v2.html"><span class="ico">◷</span>Agenda de retornos</a><a class="active" href="pos-venda-v2.html"><span class="ico">↻</span>Pós-venda</a><a href="atendimento-v2.html"><span class="ico">☏</span>Atendimento</a><a href="bancos-v2.html"><span class="ico">▣</span>Hub de bancos</a><a href="app.html"><span class="ico">◫</span>Sistema atual</a>
+ </nav>
+ <div class="side-foot">Transformando sonhos em realidade!<br>BahiaCred Soluções Financeiras</div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="eyebrow">BAHIACRED / RELACIONAMENTO</div><h1>Pós-venda inteligente</h1></div><div class="top-actions"><a class="contact-btn website" href="crm-v2.html">← Painel geral</a></div></header>
+ <section class="post-intro"><div><h2>Cuide da carteira e identifique novas oportunidades</h2><p>Acompanhe contratos, parcelas confirmadas e critérios de cada banco em um só lugar.</p></div><span class="demo-pill">MODO DEMONSTRAÇÃO</span></section>
+ <div class="demo-warning"><strong>Dados ilustrativos.</strong> Esta tela demonstra a experiência. Nenhum contrato real, parcela, regra bancária ou elegibilidade está sendo consultado ou gravado.</div>
+ <section class="post-metrics">
+  <article class="post-metric"><small>Contratos acompanhados</small><strong id="metric-contracts">4</strong><span>Exemplos demonstrativos</span></article>
+  <article class="post-metric"><small>Próximos marcos</small><strong id="metric-near">2</strong><span>Exigem conferência da regra</span></article>
+  <article class="post-metric"><small>Regras a validar</small><strong id="metric-rules">4</strong><span>Sem confirmação bancária</span></article>
+ </section>
+ <section class="post-section">
+  <div class="post-section-head"><div><h3>Alertas de relacionamento</h3><p>Oportunidades para análise — nunca aprovação garantida.</p></div><label class="filter-label">Exibir <select id="alert-filter"><option value="all">Todos os alertas</option><option value="near">Próximos marcos</option><option value="pending">Regra não confirmada</option></select></label></div>
+  <div id="opportunity-list" class="opportunity-list"></div>
+ </section>
+ <section class="post-section">
+  <div class="post-section-head"><div><h3>Contratos em acompanhamento</h3><p>Somente parcelas com confirmação confiável podem contar como pagas.</p></div></div>
+  <div class="table-wrap"><table class="contract-table"><thead><tr><th>Cliente</th><th>Banco / produto</th><th>Parcelas pagas confirmadas</th><th>Regra</th><th>Situação</th></tr></thead><tbody id="contract-rows"></tbody></table></div>
+ </section>
+ <section class="post-section">
+  <div class="post-section-head"><div><h3>Regras por banco</h3><p>Critérios precisam de fonte, vigência e validação antes de gerar elegibilidade.</p></div></div>
+  <div id="bank-rules" class="rule-grid"></div>
+ </section>
+ <p class="post-foot">Próxima etapa: conectar esta experiência aos contratos reais e às fontes autorizadas de confirmação de parcelas. Até essa validação, os dados desta página são apenas exemplos.</p>
+</main></div>
+<script src="js/pos-venda-v2.js"></script>
+</body></html>
