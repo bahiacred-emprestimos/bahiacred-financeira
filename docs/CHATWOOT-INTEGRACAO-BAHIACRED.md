@@ -73,3 +73,40 @@ Usar o Chatwoot Community Edition como central omnichannel de conversas e manter
 - https://developers.chatwoot.com/self-hosted/deployment/architecture
 - https://docs.oracle.com/pt-br/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
 - https://render.com/docs/free
+
+## Atualização da avaliação — 28/12/2026
+
+### Requisitos oficiais revisados
+
+A documentação oficial de implantação consultada em 28/12/2026 indica Chatwoot v4.20.3 (lançada em 02/12/2026) e recomenda para produção:
+- 4 ou mais núcleos de CPU;
+- 8 GB de RAM como mínimo e 16 GB recomendados;
+- 60 GB SSD;
+- PostgreSQL 16 com pgvector;
+- Redis 7 ou superior;
+- Ubuntu 24.04 LTS ou equivalente.
+
+A página de planos confirma Community Edition a US$ 0 por agente/mês, mas isso não inclui hospedagem, domínio, e-mail transacional, backups ou custos de infraestrutura.
+
+### Decisão operacional sem cartão
+
+- Não abrir cadastro em provedor que exija cartão enquanto o usuário não tiver um meio de pagamento adequado.
+- Não assumir que Oracle Always Free será aprovado para conta individual brasileira nem que haverá capacidade de VM.
+- Não usar Render Free como hospedagem de produção para uma caixa de entrada, por suspensão por inatividade e falta de armazenamento persistente adequado.
+- Próximo caminho sem custo imediato: preparar e validar integração em ambiente local isolado quando um computador autorizado estiver ligado e disponível; isso serve para homologação, não para atendimento 24/7.
+- O último inventário remoto de 28/12/2026 mostrou os dois computadores registrados offline. Nenhuma instalação foi iniciada.
+- Enquanto não houver hospedagem persistente, manter Storm e canais atuais ativos. Não conectar o WhatsApp principal, não migrar conversas e não habilitar envio por Baileys.
+
+### Próxima execução
+
+1. Quando o laptop/desktop estiver online, verificar Docker Desktop/WSL2 e recursos disponíveis sem instalar nada automaticamente.
+2. Se compatível, preparar ambiente local de teste com Chatwoot CE, PostgreSQL e Redis, sem dados reais e sem canal de produção.
+3. Em paralelo, implementar apenas o desenho da integração server-side em branch de trabalho, usando dados sintéticos e sem segredos no frontend.
+4. Só depois avaliar hospedagem persistente e migração.
+
+### Fontes oficiais atualizadas
+
+- https://www.chatwoot.com/deploy
+- https://www.chatwoot.com/pricing/self-hosted-plans
+- https://developers.chatwoot.com/self-hosted/deployment/architecture
+- https://www.chatwoot.com/features/channels
