@@ -69,6 +69,43 @@ A existência do banco no catálogo Storm não comprova que a integração/API e
 - Sem automação que burle MFA, CAPTCHA ou controles de acesso.
 - Integrações não confirmadas devem aparecer como "em análise técnica", nunca como conectadas.
 
+## Pós-venda inteligente e oportunidades de venda adicional
+
+O pós-venda deve funcionar como uma camada contínua da esteira, alimentada pelos contratos e pelas regras vigentes de cada instituição — não como uma etapa manual isolada.
+
+### Acompanhamento de parcelas
+- Registrar contrato, banco, produto/modalidade, data de averbação/liberação, quantidade de parcelas, vencimentos e situação.
+- Manter histórico de parcelas efetivamente pagas quando houver fonte confiável (retorno de API, arquivo/consulta autorizada ou atualização validada pelo operador).
+- Não presumir pagamento apenas porque a parcela venceu. Distinguir: prevista, vencida, paga confirmada, em atraso, informação indisponível.
+- Calcular quantas parcelas pagas estão confirmadas e projetar quando o cliente se aproximará de marcos comerciais, como 10, 11 e 12 parcelas, sem tratar esses marcos como regra universal.
+
+### Motor de regras por banco e produto
+Cada instituição terá uma ficha de regras versionada, com:
+- banco e produto/modalidade;
+- operação elegível (ex.: refinanciamento, portabilidade, complementar ou nova contratação);
+- quantidade mínima de parcelas pagas, quando exigida;
+- critérios adicionais (prazo decorrido, saldo devedor, margem, idade, convênio, situação do benefício/contrato e demais condições);
+- fonte oficial/documentada da regra;
+- data de vigência, data da última validação e responsável pela validação;
+- nível de confiança: confirmado pelo banco, confirmado por documentação/API, ou pendente de validação.
+
+O motor deve consultar as regras específicas do banco e da modalidade antes de gerar uma oportunidade. Não aplicar automaticamente a regra de 12 parcelas a todos os bancos. Se a regra estiver ausente, vencida ou sem fonte verificável, exibir "regra não confirmada" e encaminhar para conferência manual.
+
+### Alertas e tarefas dentro do CRM
+- Gerar alerta antecipado quando o contrato estiver próximo de cumprir um critério confirmado (por exemplo, faltando uma ou duas parcelas para o marco aplicável).
+- Gerar alerta quando o marco for atingido e houver indicação de elegibilidade segundo as regras cadastradas.
+- Exibir no painel/esteira: cliente, contrato, banco, parcelas pagas confirmadas, marco, data estimada/confirmada, operação potencial e motivo do alerta.
+- Criar tarefa de contato com o cliente e permitir registrar resultado, retorno agendado e venda adicional.
+- Evitar alertas repetidos: um alerta por marco/regra/contrato, com reabertura controlada se houver mudança relevante.
+- O texto do alerta deve deixar claro que se trata de uma oportunidade para análise, não de aprovação ou garantia de crédito.
+
+### Limites e segurança
+- Nenhuma venda, simulação ou proposta deve ser iniciada automaticamente sem ação do operador.
+- Não afirmar elegibilidade final sem consulta atualizada ao banco e validação de margem, saldo, convênio e demais critérios.
+- Guardar histórico das versões de regras para explicar por que um alerta foi gerado.
+- Permitir ao administrador atualizar ou desativar regras quando o banco alterar seus critérios.
+- Priorizar integrações oficiais; sem API, permitir importação/atualização controlada de dados e conferência manual, sem burlar autenticação ou controles bancários.
+
 ## Direção de interface
 - Cabeçalho com marca BahiaCred, navegação lateral e indicador da etapa atual.
 - Resumo persistente do cliente e da oferta selecionada.
