@@ -158,7 +158,27 @@
     };
     var saved = await sb.from('proposal_evidence').insert(row).select('id,proposal_id,created_at,original_name,sha256').single();
     if (saved.error) throw saved.error;
+    await sb.from('proposal_evidence_events').insert({evidence_id:id,proposal_id:String(proposal.id),event_type:'uploaded',actor_id:auth.data.user.id,details:{sha256:hash,original_name:row.original_name}});
     return saved.data;
+  };
+  db.listSalesForDossier = async function () {
+    var r = await sb.from('docs').select('id,data').eq('col','vendas').order('updated_at',{ascending:false});
+    if (r.error) throw r.error;
+    return (r.data || []).map(function (x) { return Object.assign({},x.data || {},{id:x.id}); });
+  };
+  db.listProposalEvidence = async function (proposalId) {
+    var r = await sb.from('proposal_evidence').select('id,proposal_id,client_id,agent_id,category,description,original_name,mime_type,size_bytes,sha256,created_at,created_by,status,storage_path').eq('proposal_id',String(proposalId)).order('created_at',{ascending:false});
+    if (r.error) throw r.error;
+    return r.data || [];
+  };
+  db.openProposalEvidence = async function (item, eventType) {
+    var auth = await sb.auth.getUser();
+    if (auth.error || !auth.data.user) throw new Error('Sessão expirada.');
+    var r = await sb.storage.from('dossie-evidencias').createSignedUrl(item.storage_path,120);
+    if (r.error) throw r.error;
+    var ev = await sb.from('proposal_evidence_events').insert({evidence_id:item.id,proposal_id:item.proposal_id,event_type:eventType||'viewed',actor_id:auth.data.user.id,details:{}});
+    if (ev.error) throw ev.error;
+    return r.data.signedUrl;
   };
   db.storage = sb.storage; // anexos (bucket privado 'anexos')
   window.bahiaDB = db;
