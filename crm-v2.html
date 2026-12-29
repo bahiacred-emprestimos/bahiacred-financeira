@@ -44,6 +44,14 @@
     <article class="metric"><div class="metric-top"><span>Vendas</span><span class="metric-icon">▤</span></div><div class="metric-value" id="count-vendas">…</div><div class="metric-note">Registros de vendas visíveis</div></article>
     <article class="metric"><div class="metric-top"><span>Equipe</span><span class="metric-icon">♧</span></div><div class="metric-value" id="count-agents">…</div><div class="metric-note">Cadastros de agentes visíveis</div></article>
   </section>
+  <section class="birthday-panel panel" aria-labelledby="birthday-heading">
+    <div class="birthday-head"><div><div class="eyebrow">RELACIONAMENTO COM CLIENTES</div><h3 id="birthday-heading">🎂 Aniversariantes</h3><p class="hint">Lembretes para cuidar do relacionamento com a carteira.</p></div>
+      <div class="birthday-tabs"><button type="button" class="birthday-tab active" id="birthday-today" aria-pressed="true">Hoje</button><button type="button" class="birthday-tab" id="birthday-month" aria-pressed="false">Este mês</button></div>
+    </div>
+    <div class="birthday-summary" id="birthday-summary" aria-live="polite">Carregando aniversariantes…</div>
+    <div class="birthday-list" id="birthday-list"></div>
+    <p class="birthday-foot">O CRM prepara a mensagem no WhatsApp, mas o envio depende da confirmação do atendente.</p>
+  </section>
   <section class="grid-main" id="estrutura">
     <article class="panel"><h3>Estrutura do CRM</h3><p class="hint">Módulos previstos para a evolução incremental do sistema.</p><div class="module-list">
       <div class="module"><span class="module-icon">♙</span><div><strong>Cadastro de clientes</strong><small>Consulta de fichas e contatos · somente leitura</small></div><span class="soon">Em teste</span></div>
