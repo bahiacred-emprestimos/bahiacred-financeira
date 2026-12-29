@@ -106,6 +106,25 @@ O motor deve consultar as regras específicas do banco e da modalidade antes de 
 - Permitir ao administrador atualizar ou desativar regras quando o banco alterar seus critérios.
 - Priorizar integrações oficiais; sem API, permitir importação/atualização controlada de dados e conferência manual, sem burlar autenticação ou controles bancários.
 
+## Relacionamento: aniversários e mensagens
+
+O CRM também deve manter uma agenda inteligente de aniversários para fortalecer o relacionamento com a carteira.
+
+### Visões e alertas
+- Exibir uma lista de **aniversariantes do dia** na página inicial/painel e na agenda de relacionamento.
+- Disponibilizar a visão de **aniversariantes do mês**, com busca e filtros por responsável, loja e situação do contato.
+- Gerar lembrete diário para a equipe, destacando os clientes que fazem aniversário naquele dia.
+- Permitir abrir o cadastro do cliente diretamente pelo lembrete e registrar que a mensagem foi enviada, por quem e quando.
+- Evitar lembretes duplicados no mesmo dia; manter histórico anual de contatos de aniversário.
+- Se a data de nascimento estiver ausente ou incompleta, não estimar: sinalizar cadastro pendente.
+
+### Mensagem de aniversário
+- Disponibilizar mensagem pronta, acolhedora e personalizável, usando o primeiro nome do cliente quando disponível.
+- Permitir editar a mensagem antes do envio e registrar o resultado do contato.
+- Preparar o envio pelo canal disponível (por exemplo, WhatsApp), mas exigir ação/confirmação do operador antes de enviar. Não disparar mensagens automaticamente sem autorização.
+- Respeitar consentimento, preferências de contato, opt-out e regras aplicáveis de proteção de dados; não enviar para contato inválido ou cliente que pediu para não receber mensagens.
+- O objetivo é relacionamento e cuidado com o cliente, sem transformar a mensagem de aniversário em oferta comercial automática.
+
 ## Direção de interface
 - Cabeçalho com marca BahiaCred, navegação lateral e indicador da etapa atual.
 - Resumo persistente do cliente e da oferta selecionada.
