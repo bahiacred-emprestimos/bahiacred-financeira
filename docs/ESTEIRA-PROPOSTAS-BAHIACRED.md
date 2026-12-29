@@ -17,7 +17,8 @@ A referência de experiência é a organização visual/operacional de plataform
 9. **Digitação** — enviar ao conector autorizado; impedir envio duplicado; registrar protocolo/ADE, banco, data e retorno.
 10. **Acompanhamento** — status padronizados, pendências, histórico e próxima ação.
 11. **Formalização** — guardar link/documentos e acompanhar assinatura sem expor credenciais.
-12. **Pós-venda** — tarefas, retorno ao cliente, comissão e indicadores.
+12. **Pós-venda** — acompanhar liberação do crédito, confirmar recebimento com o cliente, registrar satisfação, tratar pendências e organizar novos contatos.
+13. **Relacionamento e fidelização** — lembretes de acompanhamento, oportunidades futuras elegíveis, indicação de novos clientes e histórico de relacionamento, sempre respeitando consentimento e regras aplicáveis.
 
 ## Regras confirmadas no adaptador Storm (levantamento de campos)
 Os requisitos abaixo foram consultados em modo de preparação de digitação. Não foi enviada nenhuma proposta.
