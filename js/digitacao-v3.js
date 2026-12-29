@@ -31,4 +31,4 @@ function initClientPicker(){const select=$('client-select');if(!window.bahiaDB||
 window.BahiaDigitacao={carregarCliente:fillClient,carregarOferta:function(offer){selectedOffer=offer;fillOffer(offer)},getSelecao:function(){return{cliente:selectedClient,oferta:selectedOffer,banco:current&&current.bank,produto:current&&current.prod}}};
 window.addEventListener('bahia:oferta-selecionada',e=>{selectedOffer=e.detail||null;fillOffer(selectedOffer)});
 window.addEventListener('DOMContentLoaded',initClientPicker);
-\n})();
+})();
