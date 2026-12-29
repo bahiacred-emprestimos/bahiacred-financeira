@@ -19,7 +19,7 @@
   }
   var birthdayMode='today',clientRecords=[];
   function birthdayDate(c){
-    var raw=c.dataNascimento||c.nascimento||c.data_nascimento||'';
+    var raw=c.dataNascimento||c.nasc||c.nascimento||c.data_nascimento||'';
     var s=String(raw).slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if(m)return {month:Number(m[2]),day:Number(m[3])};
     m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
