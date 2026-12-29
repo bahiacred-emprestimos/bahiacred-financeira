@@ -127,6 +127,39 @@
       });
     });
   };
+  db.listSalesForClient = async function (clientId) {
+    var r = await sb.from('docs').select('id,data').eq('col','vendas').eq('data->>clienteId',String(clientId));
+    if (r.error) throw r.error;
+    return (r.data || []).map(function (x) { return Object.assign({}, x.data || {}, { id: x.id }); });
+  };
+  db.attachProposalEvidence = async function (proposal, clientId, blob, details) {
+    if (!proposal || !proposal.id || !clientId || !blob) throw new Error('Proposta, cliente e arquivo são obrigatórios.');
+    if (blob.type !== 'application/pdf' || blob.size > 25 * 1024 * 1024) throw new Error('O PDF precisa ter até 25 MB.');
+    var auth = await sb.auth.getUser();
+    if (auth.error || !auth.data.user) throw new Error('Sessão expirada. Entre novamente.');
+    var pr = await sb.from('profiles').select('funcao,agent_id,ativo').eq('id',auth.data.user.id).single();
+    if (pr.error || !pr.data || pr.data.ativo !== true) throw new Error('Perfil sem autorização ativa.');
+    var agentId = String(proposal.agenteId || '');
+    if (!agentId) throw new Error('A operação não possui agente responsável vinculado.');
+    if (pr.data.funcao === 'agente' && String(pr.data.agent_id || '') !== agentId) throw new Error('Esta operação não pertence ao seu acesso.');
+    var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ev_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+    var path = agentId + '/' + String(proposal.id) + '/' + id + '.pdf';
+    var bytes = await blob.arrayBuffer();
+    var digest = await crypto.subtle.digest('SHA-256', bytes);
+    var hash = Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2,'0'); }).join('');
+    var upload = await sb.storage.from('dossie-evidencias').upload(path, blob, { contentType:'application/pdf', upsert:false });
+    if (upload.error) throw upload.error;
+    var row = {
+      id:id, proposal_id:String(proposal.id), client_id:String(clientId), agent_id:agentId,
+      category:'conversas', description:String(details && details.description || 'Exportação da conversa do WhatsApp'),
+      original_name:String(details && details.originalName || 'conversa-whatsapp.pdf'),
+      storage_path:path, mime_type:'application/pdf', size_bytes:blob.size, sha256:hash,
+      source_chat_id:String(details && details.chatId || ''), created_by:auth.data.user.id
+    };
+    var saved = await sb.from('proposal_evidence').insert(row).select('id,proposal_id,created_at,original_name,sha256').single();
+    if (saved.error) throw saved.error;
+    return saved.data;
+  };
   db.storage = sb.storage; // anexos (bucket privado 'anexos')
   window.bahiaDB = db;
 })();
