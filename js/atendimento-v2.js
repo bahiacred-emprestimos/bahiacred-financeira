@@ -16,7 +16,7 @@ function renderMessages(){var c=chatById(selected);if(!c)return;var list=message
  $('message-list').innerHTML=list.length?list.map(function(m){var outgoing=m.direcao==='saida'||m.status==='pendente'||m.status==='enviada'||m.status==='erro';return '<article class="message-bubble '+(outgoing?'out':'')+'"><p>'+esc(m.texto||'')+'</p><small>'+esc(time(m.ts||m.criadoEm||m.enviadaEm))+(m.status==='pendente'?' · Na fila':m.status==='erro'?' · Falha no envio':m.status==='enviada'?' · Enviada':'')+'</small></article>'}).join(''):'<div class="inbox-empty">Nenhuma mensagem encontrada para esta conversa.</div>';
  $('message-list').scrollTop=$('message-list').scrollHeight;
 }
-function proposalLabel(p){return [p.banco||'Banco não informado',p.produto||'Operação',p.ade?'ADE '+p.ade:'',p.statusProp||p.status||''].filter(Boolean).join(' · ')}
+function proposalLabel(p){return [p.banco||'Banco não informado',p.produto||'Operação',p.ade?'ADE '+p.ade:'',p.statusProp||p.status||'',p._needsClientLink?'Vínculo será validado pelo CPF':''].filter(Boolean).join(' · ')}
 async function exportConversationPdf(){
  var c=chatById(selected);if(!c)return;
  if(!c.clienteId){$('send-state').textContent='Esta conversa ainda não está vinculada a um cadastro de cliente. Faça o vínculo do cliente antes de anexar evidências.';$('send-state').className='send-state error';return}
