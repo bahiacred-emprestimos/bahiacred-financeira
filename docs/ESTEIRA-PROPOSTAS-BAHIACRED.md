@@ -120,7 +120,7 @@ O CRM também deve manter uma agenda inteligente de aniversários para fortalece
 
 ### Implementação inicial no CRM
 - O painel geral possui visões de aniversariantes do dia e do mês.
-- O cadastro de clientes aceita data de nascimento no campo dataNascimento e consulta também os campos legados nascimento/data_nascimento para compatibilidade.
+- O cadastro de clientes aceita data de nascimento no campo dataNascimento e consulta também os campos legados nasc/nascimento/data_nascimento para compatibilidade.
 - O atalho abre o WhatsApp com uma mensagem personalizada preenchida; o operador revisa e confirma o envio.
 - O registro persistente de mensagem enviada e a integração automatizada com canal oficial permanecem etapas futuras, dependentes da validação de permissões e do conector de mensagens.
 
@@ -130,6 +130,15 @@ O CRM também deve manter uma agenda inteligente de aniversários para fortalece
 - Preparar o envio pelo canal disponível (por exemplo, WhatsApp), mas exigir ação/confirmação do operador antes de enviar. Não disparar mensagens automaticamente sem autorização.
 - Respeitar consentimento, preferências de contato, opt-out e regras aplicáveis de proteção de dados; não enviar para contato inválido ou cliente que pediu para não receber mensagens.
 - O objetivo é relacionamento e cuidado com o cliente, sem transformar a mensagem de aniversário em oferta comercial automática.
+
+## Auditoria de dados para integração do pós-venda
+Levantamento somente de estrutura e contagens no Supabase, sem alterar registros:
+- A base atual do CRM utiliza a coleção `public.docs` em JSONB, incluindo `clients`, `vendas` e `crm_tasks`.
+- Os cadastros existentes guardam a data de nascimento no campo legado `nasc` (formato ISO); o painel de aniversários foi ajustado para ler esse campo e o cadastro novo utiliza `dataNascimento`.
+- Os registros de `vendas` têm banco, produto, status e alguns campos de prazo/primeiro vencimento, mas a maior parte não tem prazo e não há histórico estruturado de parcelas efetivamente pagas.
+- A estrutura `novo.propostas` existe, mas a consulta de contagem retornou zero registros no levantamento.
+- Portanto, a tela de pós-venda foi criada inicialmente em modo demonstração. Não se deve transformar vencimento presumido em parcela paga nem apresentar contratos antigos como elegíveis.
+- Antes de ligar a tela aos dados reais, definir como os contratos serão identificados e como as parcelas pagas serão confirmadas (API/documento bancário/importação validada), além de revisar RLS e escopo por loja/agente.
 
 ## Direção de interface
 - Cabeçalho com marca BahiaCred, navegação lateral e indicador da etapa atual.
