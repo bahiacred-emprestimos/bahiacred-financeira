@@ -127,6 +127,11 @@
       });
     });
   };
+  db.listClientsForEvidence = async function () {
+    var r = await sb.from('docs').select('id,data').eq('col','clients');
+    if (r.error) throw r.error;
+    return (r.data || []).map(function (x) { return {id:x.id,nome:String((x.data||{}).nome||''),tel:String((x.data||{}).tel||''),fone:String((x.data||{}).fone||'')}; });
+  };
   db.listSalesForClient = async function (clientId) {
     var r = await sb.from('docs').select('id,data').eq('col','vendas').eq('data->>clienteId',String(clientId));
     if (r.error) throw r.error;
