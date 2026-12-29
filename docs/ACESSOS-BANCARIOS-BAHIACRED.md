@@ -25,6 +25,16 @@ O Hub de Bancos existe como tela de preparação. Ele ainda não:
 
 A tela foi atualizada para distinguir “ativo no Storm” de “conexão própria do CRM pendente”. Nenhuma credencial foi solicitada, coletada ou gravada.
 
+
+## Auditoria do backend Supabase
+
+Levantamento somente de leitura:
+- A única Edge Function ativa encontrada é `admin-users`; ela administra perfis e não integra bancos.
+- O CRM usa `public.docs` como armazenamento JSONB genérico. Essa tabela não deve receber senhas, tokens, cookies ou certificados bancários.
+- Não foi identificada uma função de cofre de credenciais ou adaptador bancário implantado no Supabase.
+- O Security Advisor aponta funções `SECURITY DEFINER` executáveis por `anon` e/ou `authenticated` e a proteção de senha vazada desativada. Esses avisos exigem revisão separada; não foram alterados para evitar impacto nos acessos atuais.
+- A criação de tabela, alteração de RLS e implantação de Edge Function ficam pendentes de revisão e autorização, com teste antes de qualquer uso operacional.
+
 ## Arquitetura desejada
 
 ### Facta e iCred — API
